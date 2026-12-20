@@ -99,6 +99,31 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 .setup-actions button{flex:1;padding:12px;border:0;border-radius:7px;background:#ffd166;color:#081c15;font-weight:bold;font-size:15px}
 @media(max-width:520px){.setup-grid{grid-template-columns:1fr}.setup-screen{padding:8px}.setup-card{padding:12px}}
 
+
+@media(max-width:700px){
+  body{height:auto;min-height:100dvh;overflow-y:auto;overflow-x:hidden;padding:4px}
+  .top-bar{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:6px}
+  .tb-left,.tb-right{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+  .tb-left{justify-content:flex-start}
+  .tb-right{justify-content:flex-start;padding-top:4px;border-top:1px solid #40916c}
+  #accountBar{width:100%;display:none;flex-wrap:wrap;justify-content:flex-start;order:3}
+  #accountEmail{flex:1 1 100%;font-size:10px}
+  .tb-in{font-size:12px;padding:5px 4px}
+  .wbtn,.nav-btn{font-size:11px;padding:5px 7px}
+  .wrap{flex-direction:column;min-height:0}
+  .left,.right{width:100%;min-height:auto}
+  .left{gap:6px}
+  .right{min-height:360px}
+  .pn{min-height:320px;overflow:visible}
+  .sh{min-height:260px}
+  .panel-view{min-height:300px}
+}
+@media(max-width:380px){
+  .tb-right{gap:3px}
+  .nav-btn{font-size:10px;padding:4px 5px}
+  .tb-in{font-size:11px}
+}
+
 </style>
 </head>
 <body>
@@ -111,7 +136,6 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
     <p id="authMessage" style="margin-top:12px;white-space:pre-wrap">利用者ごとに自分のメールアドレスで登録してください。</p>
   </div>
 </div>
-<div id="accountBar" style="display:none;position:fixed;z-index:1500;right:6px;top:4px;background:#081c15;color:#fff;padding:4px 7px;border:1px solid #74c69d;border-radius:5px;font-size:10px;align-items:center;gap:6px"><span id="accountEmail"></span><span id="syncState">接続中</span><button onclick="window.tennisSignOut()" style="font-size:10px">ログアウト</button></div>
 <div id="homeScreen" class="setup-screen">
   <div class="setup-card" style="margin-top:8vh">
     <h1>🎾 TENNIS BOOK</h1>
@@ -183,6 +207,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 <button class="nav-btn" id="nav1" onclick="setTab(1)">📊 戦績表</button>
 <button class="nav-btn" id="nav2" onclick="setTab(2)">📝 メモ帳</button>
 </div>
+<div id="accountBar" style="display:none;position:static;z-index:1;background:#081c15;color:#fff;padding:4px 7px;border:1px solid #74c69d;border-radius:5px;font-size:10px;align-items:center;gap:6px;min-width:0;max-width:100%"><span id="accountEmail" style="min-width:0;overflow-wrap:anywhere"></span><span id="syncState" style="white-space:nowrap">接続中</span><button onclick="window.tennisSignOut()" style="font-size:10px;white-space:nowrap">ログアウト</button></div>
 </div>
 
 <div id="scoreView" class="wrap">
