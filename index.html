@@ -253,9 +253,27 @@ function ir(){if(!st.rw.length)st.rw.push({s:st.curS,l:'0-0',u:st.sv<2,i:st.sv,w
 function pn(i){if(i==0)return document.getElementById('p0').value||'川上';if(i==1)return document.getElementById('p1').value||'山田';if(i==2)return document.getElementById('p2').value||'相手1';return document.getElementById('p3').value||'相手2'}
 for(let i=0;i<4;i++){document.getElementById('p'+i).oninput=dw;document.getElementById('aff'+i).oninput=dw}
 function updGm(idx,val){if(st.rw[idx]){st.rw[idx].gm=val;localStorage.setItem('ts_auto',JSON.stringify(st))}}
-function tgWth(){st.wth=(st.wth+1)%3;dw()}
-function tgWnd(){st.wnd=(st.wnd+1)%3;dw()}
-['mDate','mTitle','mRound','mLeague','mPlace'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',()=>localStorage.setItem('ts_auto',JSON.stringify(st)));});
+function tgWth(){st.wth=(st.wth+1)%3;syncScoreToSetup();dw()}
+function tgWnd(){st.wnd=(st.wnd+1)%3;syncScoreToSetup();dw()}
+// 大会・試合情報は登録画面とスコア画面で同じ値を共有する
+const matchMetaFields=[['setupDate','mDate'],['setupTitle','mTitle'],['setupRound','mRound'],['setupLeague','mLeague'],['setupPlace','mPlace']];
+function syncSetupToScore(){
+  matchMetaFields.forEach(([a,b])=>{const x=document.getElementById(a),y=document.getElementById(b);if(x&&y)y.value=x.value;});
+  const weather=Number(document.getElementById('setupWeather').value||0),wind=Number(document.getElementById('setupWind').value||0);
+  st.wth=weather;st.wnd=wind;dw();
+}
+function syncScoreToSetup(){
+  matchMetaFields.forEach(([a,b])=>{const x=document.getElementById(a),y=document.getElementById(b);if(x&&y)x.value=y.value;});
+  document.getElementById('setupWeather').value=String(st.wth||0);
+  document.getElementById('setupWind').value=String(st.wnd||0);
+}
+matchMetaFields.forEach(([a,b])=>{
+  const setup=document.getElementById(a),score=document.getElementById(b);
+  if(setup)setup.addEventListener('input',syncSetupToScore);
+  if(score)score.addEventListener('input',()=>{const x=document.getElementById(a);if(x)x.value=score.value;localStorage.setItem('ts_auto',JSON.stringify(st));});
+});
+['setupWeather','setupWind'].forEach(id=>document.getElementById(id).addEventListener('change',syncSetupToScore));
+
 function tgHnd(i){if(i==0)st.h0=st.h0=='右'?'左':'右';else if(i==1)st.h1=st.h1=='右'?'左':'右';else if(i==2)st.h2=st.h2=='右'?'左':'右';else st.h3=st.h3=='右'?'左':'右';dw()}
 function vwSet(s){st.vwS=s;dw()}
 function setMd(m){st.md=m;if(m==1&&(st.sv==1||st.sv==3))sv(st.sv==1?0:2);else dw()}
@@ -286,7 +304,7 @@ function renderMemo(){let recs=getSheet();let h='';for(let i=0;i<recs.length;i++
 function updRec(i,k,v){let recs=getSheet();recs[i][k]=v;localStorage.setItem('ts_records',JSON.stringify(recs))}
 function addBlankRow(){let recs=getSheet();recs.unshift({dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
 function delRec(i){if(confirm('この試合を削除しますか？')){let recs=getSheet();recs.splice(i,1);localStorage.setItem('ts_records',JSON.stringify(recs));renderSheet()}}
-function loadRec(i){let recs=getSheet();let r=recs[i];if(r&&r.st){currentRecordIndex=i;st=r.st;document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;document.getElementById('mMemo').value=r.memo||'';if(r.n0)document.getElementById('p0').value=r.n0;if(r.n1)document.getElementById('p1').value=r.n1;if(r.n2)document.getElementById('p2').value=r.n2;if(r.n3)document.getElementById('p3').value=r.n3;setTab(0);dw()}}
+function loadRec(i){let recs=getSheet();let r=recs[i];if(r&&r.st){currentRecordIndex=i;st=r.st;document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;document.getElementById('mMemo').value=r.memo||'';syncScoreToSetup();if(r.n0)document.getElementById('p0').value=r.n0;if(r.n1)document.getElementById('p1').value=r.n1;if(r.n2)document.getElementById('p2').value=r.n2;if(r.n3)document.getElementById('p3').value=r.n3;setTab(0);dw()}}
 function exportCSV(){let recs=getSheet();let x='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org"><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:6px 10px;vertical-align:middle;white-space:nowrap}th{background:#1d3557;color:#fff;font-weight:bold}.mm{white-space:normal;width:320px}</style></head><body><table><tr><th>日付</th><th>大会名</th><th>場所</th><th>ラウンド</th><th>リーグ戦</th><th>天気</th><th>風</th><th>試合結果</th><th>試合内容</th></tr>';for(let r of recs){x+=`<tr><td>${r.dt}</td><td>${r.tt}</td><td>${r.pl}</td><td>${r.round||''}</td><td>${r.league||''}</td><td>${['晴れ','くもり','雨'][r.weather??0]}</td><td>${['弱風','普通','強風'][r.wind??0]}</td><td>${r.res}</td><td class="mm">${r.memo}</td></tr>`}x+='</table></body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/vnd.ms-excel'}));a.download='テニス戦績表.xls';a.click()}
 function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));let wL=['☀️ 晴れ','⛅ くもり','🌧️ 雨'],wnL=['🍃 弱風','🌬️ 普通','🌪️ 強風'];document.getElementById('wthBtn').textContent=wL[st.wth||0];document.getElementById('wndBtn').textContent=wnL[st.wnd||0];let o2=pn(2)+(document.getElementById('aff2').value?'('+document.getElementById('aff2').value+')':'');let o3=st.md==0?' / '+pn(3)+(document.getElementById('aff3').value?'('+document.getElementById('aff3').value+')':''):'';document.getElementById('topOpp').textContent='vs '+o2+o3;let scArr=(st.setSc||[]).slice();if(st.fin<0)scArr.push(st.g0+'-'+st.g1);document.getElementById('topSc').textContent='SET '+st.s0+'-'+st.s1+' ('+scArr.join(', ')+')';document.getElementById('hnd0').textContent=st.h0||'右';document.getElementById('hnd1').textContent=st.h1||'右';document.getElementById('hnd2').textContent=st.h2||'右';document.getElementById('hnd3').textContent=st.h3||'右';let wm=document.getElementById('winMsg');if(st.fin>=0){wm.style.display='block';wm.textContent='🏆 試合終了：'+(st.fin==0?'味方':'相手')+'の勝利！'}else{wm.style.display='none'}document.getElementById('mD').className=st.md==0?'mb on':'mb';document.getElementById('mS').className=st.md==1?'mb on':'mb';document.getElementById('aD').className=st.na==0?'mb on':'mb';document.getElementById('aN').className=st.na==1?'mb on':'mb';for(let i=0;i<6;i++)document.getElementById('r'+i+'b').className=st.rl==i?'mb on':'mb';document.getElementById('dRow0').style.display=st.md==1?'none':'flex';document.getElementById('dRow1').style.display=st.md==1?'none':'flex';document.getElementById('sTabs').style.display=st.rl>=3?'flex':'none';for(let s=0;s<3;s++)document.getElementById('st'+s).className=st.vwS==s?'stab on':'stab';document.getElementById('tbTag').textContent=st.tb==10?'【10PスーパーTB】':(st.tb==7?'【7Pタイブレーク】':'');document.getElementById('s0').textContent=st.s0;document.getElementById('s1').textContent=st.s1;document.getElementById('g0').textContent=st.g0;document.getElementById('g1').textContent=st.g1;document.getElementById('pt0').textContent=st.tb>0?st.p0:pl(st.p0);document.getElementById('pt1').textContent=st.tb>0?st.p1:pl(st.p1);for(let i=0;i<4;i++){let b=document.getElementById('sb'+i);b.className=st.sv==i?'sb on':'sb';b.textContent=st.sv==i?'🎾':'サ'}document.getElementById('sl').textContent=pn(st.sv);document.getElementById('r0').innerHTML=shoSVG(st.r0);document.getElementById('r1').innerHTML=shoSVG(st.r1);let h='';for(let idx=0;idx<st.rw.length;idx++){let r=st.rw[idx];if((r.s||0)!==st.vwS)continue;let ph='';for(let p of r.ls){ph+=`<div class="pc"><div class="ptp">${p.t}</div><div class="pmd" style="color:${p.w?'#1d3557':'#e63946'}">${p.w?'●':'〇'}</div><div class="pmm">${p.m||''}</div><div class="pbt">${p.b}</div></div>`;if(p.deuce)ph+=`<div class="dslash">/</div>`}let sn=st.md==1?'':`<span style="font-size:8px;color:#555">${pn(r.i).slice(0,2)}</span>`;let esc=(r.gm||'').replace(/"/g,'&quot;');h+=`<div class="gr"><div class="gm"><span>${r.l}</span><span class="wr ${r.w==0?'won':''}">${r.u?'W':'R'}</span>${sn}</div><div class="tr">${ph}</div><div class="g-right"><div class="gdf-box">WF<br>${shoSVG(r.df||0)}</div><input class="gmemo" value="${esc}" placeholder="メモ" oninput="updGm(${idx},this.value)"></div></div>`}let bd=document.getElementById('bd');bd.innerHTML=h;bd.scrollTop=bd.scrollHeight}
 
@@ -332,11 +350,11 @@ function beginMatch(skipRequired=false){
   const names=[val('setupP0'),val('setupP1'),val('setupP2'),val('setupP3')];
   // 大会名・選手名・所属名などは未入力でもスコア画面へ進める
   const date=val('setupDate');
-  if(date) document.getElementById('mDate').value=date;
-  if(val('setupTitle')) document.getElementById('mTitle').value=val('setupTitle');
+  document.getElementById('mDate').value=date;
+  document.getElementById('mTitle').value=val('setupTitle');
   document.getElementById('mRound').value=val('setupRound');
   document.getElementById('mLeague').value=val('setupLeague');
-  if(val('setupPlace')) document.getElementById('mPlace').value=val('setupPlace');
+  document.getElementById('mPlace').value=val('setupPlace');
   st.wth=Number(val('setupWeather')||0);st.wnd=Number(val('setupWind')||0);
   if(val('setupAff0')) { document.getElementById('aff0').value=val('setupAff0'); document.getElementById('aff1').value=val('setupAff0'); }
   if(val('setupAff2')) { document.getElementById('aff2').value=val('setupAff2'); document.getElementById('aff3').value=val('setupAff2'); }
@@ -361,6 +379,7 @@ document.getElementById('setupRound').value=document.getElementById('mRound').va
 document.getElementById('setupLeague').value=document.getElementById('mLeague').value||'';
 document.getElementById('setupWeather').value=String(st.wth||0);
 document.getElementById('setupWind').value=String(st.wnd||0);
+syncSetupToScore();
 toggleSetupPlayers();
 document.getElementById('setupScreen').style.display='none';
 document.getElementById('homeScreen').style.display='block';
