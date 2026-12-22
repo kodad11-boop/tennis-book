@@ -246,18 +246,6 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 <div class="sv-head"><strong>📝 試合内容・振り返りメモ帳</strong><button onclick="addBlankRow()" style="background:#2d6a4f;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">＋ 新規メモ追加</button></div>
 <div id="memoBody"></div>
 </div>
-<div id="cloudLogin" style="position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px"><div style="background:#fff;color:#1d3557;border-radius:12px;padding:20px;max-width:360px;width:100%;box-shadow:0 8px 30px #0005"><h2 style="margin:0 0 8px">☁️ TENNIS BOOK 同期ログイン</h2><p style="font-size:13px;line-height:1.6">スマホとパソコンで同じFirebaseアカウントにログインしてください。ログイン後、試合データをクラウドに保存します。</p><label style="display:block;font-size:12px;margin:10px 0 4px">メールアドレス</label><input id="cloudEmail" type="email" autocomplete="username" style="box-sizing:border-box;width:100%;padding:10px;border:1px solid #aaa;border-radius:5px"><label style="display:block;font-size:12px;margin:10px 0 4px">パスワード</label><input id="cloudPassword" type="password" autocomplete="current-password" style="box-sizing:border-box;width:100%;padding:10px;border:1px solid #aaa;border-radius:5px"><button onclick="cloudLogin()" style="width:100%;padding:11px;margin-top:14px;background:#2d6a4f;color:white;border:0;border-radius:6px;font-weight:bold">ログインして同期</button><div id="cloudStatus" style="font-size:12px;margin-top:10px;color:#555">未ログイン</div><button onclick="document.getElementById('cloudLogin').style.display='none'" style="margin-top:8px;background:#eee;border:0;border-radius:5px;padding:7px 10px">あとで</button></div></div>
-<div id="cloudBadge" style="position:fixed;right:8px;top:8px;z-index:2000;background:#fff;border:1px solid #ccc;border-radius:18px;padding:5px 9px;font-size:11px;color:#555">☁️ 未同期</div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
-const firebaseConfig={apiKey:"AIzaSyAAJM6zPjqFkkyfOIX65C4yaMh_l2BGOzA",authDomain:"tennis-book-share.firebaseapp.com",projectId:"tennis-book-share",storageBucket:"tennis-book-share.firebasestorage.app",messagingSenderId:"481803236200",appId:"1:481803236200:web:6b6e3955352d5e9d7cdcdd"};
-firebase.initializeApp(firebaseConfig);const cloudAuth=firebase.auth(),cloudDb=firebase.firestore();let cloudUid=null,cloudReady=false,cloudTimer=null,cloudApplying=false,cloudUnsub=null;
-function cloudMsg(t,ok=false){const e=document.getElementById('cloudStatus');if(e)e.textContent=t;const b=document.getElementById('cloudBadge');if(b){b.textContent=ok?'☁️ 同期中':'☁️ '+t;b.style.color=ok?'#2d6a4f':'#8a4b08'}}
-async function cloudLogin(){const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;if(!email||!password){cloudMsg('メールアドレスとパスワードを入力してください');return}cloudMsg('ログイン中…');try{await cloudAuth.signInWithEmailAndPassword(email,password)}catch(e){cloudMsg('ログインできませんでした：'+(e.code||e.message));}}
-function cloudSchedule(){if(!cloudUid||!cloudReady||cloudApplying)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,900)}
-async function cloudSave(){if(!cloudUid||!cloudReady||cloudApplying)return;try{const payload={records:JSON.parse(localStorage.getItem('ts_records')||'[]'),state:JSON.parse(localStorage.getItem('ts_auto')||'null'),players:JSON.parse(localStorage.getItem('ts_players')||'[]'),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};await cloudDb.collection('tennisBookUsers').doc(cloudUid).set(payload,{merge:true});cloudMsg('同期済み',true)}catch(e){cloudMsg('保存エラー：'+(e.code||e.message))}}
-cloudAuth.onAuthStateChanged(async user=>{if(cloudUnsub){cloudUnsub();cloudUnsub=null}cloudUid=user?user.uid:null;cloudReady=false;if(!user){document.getElementById('cloudLogin').style.display='flex';cloudMsg('未ログイン');return}document.getElementById('cloudLogin').style.display='none';cloudMsg('クラウドデータ確認中…');const ref=cloudDb.collection('tennisBookUsers').doc(user.uid);try{const snap=await ref.get();cloudApplying=true;if(snap.exists){const d=snap.data();if(Array.isArray(d.records))localStorage.setItem('ts_records',JSON.stringify(d.records));if(d.state)localStorage.setItem('ts_auto',JSON.stringify(d.state));if(Array.isArray(d.players))localStorage.setItem('ts_players',JSON.stringify(d.players));}else{await ref.set({records:JSON.parse(localStorage.getItem('ts_records')||'[]'),state:JSON.parse(localStorage.getItem('ts_auto')||'null'),players:JSON.parse(localStorage.getItem('ts_players')||'[]'),updatedAt:firebase.firestore.FieldValue.serverTimestamp()})}cloudApplying=false;cloudReady=true;if(typeof renderSheet==='function')renderSheet();if(typeof dw==='function')dw();cloudMsg('同期済み',true);cloudUnsub=ref.onSnapshot(s=>{if(!s.exists||!cloudReady)return;const d=s.data();if(!d.updatedAt||!d.records)return;/* 同じログインの別端末からの更新を反映 */if(d.updatedAt.toMillis&&window._cloudLast&&d.updatedAt.toMillis()<=window._cloudLast)return;window._cloudLast=d.updatedAt.toMillis?d.updatedAt.toMillis():0;cloudApplying=true;localStorage.setItem('ts_records',JSON.stringify(d.records||[]));if(d.state)localStorage.setItem('ts_auto',JSON.stringify(d.state));if(d.players)localStorage.setItem('ts_players',JSON.stringify(d.players));cloudApplying=false;if(typeof renderSheet==='function'&&curTab===1)renderSheet();if(typeof renderMemo==='function'&&curTab===2)renderMemo();if(typeof dw==='function')dw();cloudMsg('他の端末と同期済み',true)});}catch(e){cloudApplying=false;cloudMsg('Firestore接続エラー：'+(e.code||e.message));}});
-</script>
 <script>
 let st={md:0,na:0,rl:0,s0:0,s1:0,g0:0,g1:0,p0:0,p1:0,sv:0,tb:0,d0:0,d1:0,r0:0,r1:0,rw:[],fin:-1,curS:0,vwS:0,h0:'右',h1:'右',h2:'右',h3:'右',wth:0,wnd:0,setSc:[]},hs=[],sc='',ss='',sm='',curTab=0,srvSel=-1,sideSel=0;
 document.getElementById('mDate').value=new Date().toLocaleDateString();
@@ -313,12 +301,12 @@ function saveMatch(mode){let recs=getSheet();let dt=document.getElementById('mDa
 function showSaveChoice(){let over=document.getElementById('saveOverwrite');over.style.display=currentRecordIndex!==null?'block':'none';document.getElementById('saveChoice').style.display='flex'}
 function renderSheet(){let recs=getSheet();let tot=0,win=0,sTot=0,sWin=0,dTot=0,dWin=0;for(let r of recs){if(!r.res)continue;let isW=r.res.indexOf('◯')>-1&&r.res.indexOf('◯')<r.res.indexOf('×');let isL=r.res.indexOf('×')>-1&&r.res.indexOf('×')<r.res.indexOf('◯');if(!isW&&!isL)continue;tot++;if(isW)win++;let isD=r.res.split(/◯|×/)[0].indexOf('・')>-1;if(isD){dTot++;if(isW)dWin++}else{sTot++;if(isW)sWin++}}let pct=tot?Math.round(win/tot*100):0,sPct=sTot?Math.round(sWin/sTot*100):0,dPct=dTot?Math.round(dWin/dTot*100):0;document.getElementById('winStats').innerHTML=`<div class="stat-grid"><div class="stat-card"><span>通算勝率</span><strong>${pct}%</strong><span style="font-size:9px">(${win}勝 ${tot-win}敗)</span></div><div class="stat-card"><span>シングルス勝率</span><strong style="color:#2d6a4f">${sPct}%</strong><span style="font-size:9px">(${sWin}勝 ${sTot-sWin}敗)</span></div><div class="stat-card"><span>ダブルス勝率</span><strong style="color:#457b9d">${dPct}%</strong><span style="font-size:9px">(${dWin}勝 ${dTot-dWin}敗)</span></div></div>`;let h='';for(let i=0;i<recs.length;i++){let r=recs[i];let detBtn=r.st?`<button onclick="loadRec(${i})" style="background:#2d6a4f;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;margin-right:2px;cursor:pointer">スコア</button>`:'';h+=`<tr><td><input class="sv-in" value="${r.dt}" onchange="updRec(${i},'dt',this.value)"></td><td><input class="sv-in" value="${r.tt}" onchange="updRec(${i},'tt',this.value)"></td><td><input class="sv-in" value="${r.pl||''}" onchange="updRec(${i},'pl',this.value)"></td><td><input class="sv-in" value="${r.round||''}" onchange="updRec(${i},'round',this.value)"></td><td><input class="sv-in" value="${r.league||''}" onchange="updRec(${i},'league',this.value)"></td><td>${['晴れ','くもり','雨'][r.weather??0]}・${['弱風','普通','強風'][r.wind??0]}</td><td><input class="sv-in" value="${r.res}" onchange="updRec(${i},'res',this.value);renderSheet()"></td><td>${detBtn}<button onclick="setTab(2)" style="background:#457b9d;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;margin-right:2px;cursor:pointer">メモ</button><button onclick="delRec(${i})" style="background:#999;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;cursor:pointer">削除</button></td></tr>`}document.getElementById('svBody').innerHTML=h}
 function renderMemo(){let recs=getSheet();let h='';for(let i=0;i<recs.length;i++){let r=recs[i];h+=`<div class="memo-card"><div class="memo-meta"><span>${r.dt} / ${r.tt}（${r.pl}）</span><span>${r.res}</span></div><textarea class="sv-in" rows="3" placeholder="試合内容・振り返り・相手の戦術メモ" onchange="updRec(${i},'memo',this.value)">${r.memo}</textarea></div>`}document.getElementById('memoBody').innerHTML=h}
-function updRec(i,k,v){let recs=getSheet();recs[i][k]=v;localStorage.setItem('ts_records',JSON.stringify(recs));cloudSchedule()}
-function addBlankRow(){let recs=getSheet();recs.unshift({dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',st:null});localStorage.setItem('ts_records',JSON.stringify(recs));cloudSchedule();if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
-function delRec(i){if(confirm('この試合を削除しますか？')){let recs=getSheet();recs.splice(i,1);localStorage.setItem('ts_records',JSON.stringify(recs));cloudSchedule();renderSheet()}}
+function updRec(i,k,v){let recs=getSheet();recs[i][k]=v;localStorage.setItem('ts_records',JSON.stringify(recs))}
+function addBlankRow(){let recs=getSheet();recs.unshift({dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
+function delRec(i){if(confirm('この試合を削除しますか？')){let recs=getSheet();recs.splice(i,1);localStorage.setItem('ts_records',JSON.stringify(recs));renderSheet()}}
 function loadRec(i){let recs=getSheet();let r=recs[i];if(r&&r.st){currentRecordIndex=i;st=r.st;document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;document.getElementById('mMemo').value=r.memo||'';syncScoreToSetup();if(r.n0)document.getElementById('p0').value=r.n0;if(r.n1)document.getElementById('p1').value=r.n1;if(r.n2)document.getElementById('p2').value=r.n2;if(r.n3)document.getElementById('p3').value=r.n3;setTab(0);dw()}}
 function exportCSV(){let recs=getSheet();let x='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org"><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:6px 10px;vertical-align:middle;white-space:nowrap}th{background:#1d3557;color:#fff;font-weight:bold}.mm{white-space:normal;width:320px}</style></head><body><table><tr><th>日付</th><th>大会名</th><th>場所</th><th>ラウンド</th><th>リーグ戦</th><th>天気</th><th>風</th><th>試合結果</th><th>試合内容</th></tr>';for(let r of recs){x+=`<tr><td>${r.dt}</td><td>${r.tt}</td><td>${r.pl}</td><td>${r.round||''}</td><td>${r.league||''}</td><td>${['晴れ','くもり','雨'][r.weather??0]}</td><td>${['弱風','普通','強風'][r.wind??0]}</td><td>${r.res}</td><td class="mm">${r.memo}</td></tr>`}x+='</table></body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/vnd.ms-excel'}));a.download='テニス戦績表.xls';a.click()}
-function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));cloudSchedule();let wL=['☀️ 晴れ','⛅ くもり','🌧️ 雨'],wnL=['🍃 弱風','🌬️ 普通','🌪️ 強風'];document.getElementById('wthBtn').textContent=wL[st.wth||0];document.getElementById('wndBtn').textContent=wnL[st.wnd||0];let o2=pn(2)+(document.getElementById('aff2').value?'('+document.getElementById('aff2').value+')':'');let o3=st.md==0?' / '+pn(3)+(document.getElementById('aff3').value?'('+document.getElementById('aff3').value+')':''):'';document.getElementById('topOpp').textContent='vs '+o2+o3;let scArr=(st.setSc||[]).slice();if(st.fin<0)scArr.push(st.g0+'-'+st.g1);document.getElementById('topSc').textContent='SET '+st.s0+'-'+st.s1+' ('+scArr.join(', ')+')';document.getElementById('hnd0').textContent=st.h0||'右';document.getElementById('hnd1').textContent=st.h1||'右';document.getElementById('hnd2').textContent=st.h2||'右';document.getElementById('hnd3').textContent=st.h3||'右';let wm=document.getElementById('winMsg');if(st.fin>=0){wm.style.display='block';wm.textContent='🏆 試合終了：'+(st.fin==0?'味方':'相手')+'の勝利！'}else{wm.style.display='none'}document.getElementById('mD').className=st.md==0?'mb on':'mb';document.getElementById('mS').className=st.md==1?'mb on':'mb';document.getElementById('aD').className=st.na==0?'mb on':'mb';document.getElementById('aN').className=st.na==1?'mb on':'mb';for(let i=0;i<6;i++)document.getElementById('r'+i+'b').className=st.rl==i?'mb on':'mb';document.getElementById('dRow0').style.display=st.md==1?'none':'flex';document.getElementById('dRow1').style.display=st.md==1?'none':'flex';document.getElementById('sTabs').style.display=st.rl>=3?'flex':'none';for(let s=0;s<3;s++)document.getElementById('st'+s).className=st.vwS==s?'stab on':'stab';document.getElementById('tbTag').textContent=st.tb==10?'【10PスーパーTB】':(st.tb==7?'【7Pタイブレーク】':'');document.getElementById('s0').textContent=st.s0;document.getElementById('s1').textContent=st.s1;document.getElementById('g0').textContent=st.g0;document.getElementById('g1').textContent=st.g1;document.getElementById('pt0').textContent=st.tb>0?st.p0:pl(st.p0);document.getElementById('pt1').textContent=st.tb>0?st.p1:pl(st.p1);for(let i=0;i<4;i++){let b=document.getElementById('sb'+i);b.className=st.sv==i?'sb on':'sb';b.textContent=st.sv==i?'🎾':'サ'}document.getElementById('sl').textContent=pn(st.sv);document.getElementById('r0').innerHTML=shoSVG(st.r0);document.getElementById('r1').innerHTML=shoSVG(st.r1);let h='';for(let idx=0;idx<st.rw.length;idx++){let r=st.rw[idx];if((r.s||0)!==st.vwS)continue;let ph='';for(let p of r.ls){ph+=`<div class="pc"><div class="ptp">${p.t}</div><div class="pmd" style="color:${p.w?'#1d3557':'#e63946'}">${p.w?'●':'〇'}</div><div class="pmm">${p.m||''}</div><div class="pbt">${p.b}</div></div>`;if(p.deuce)ph+=`<div class="dslash">/</div>`}let sn=st.md==1?'':`<span style="font-size:8px;color:#555">${pn(r.i).slice(0,2)}</span>`;let esc=(r.gm||'').replace(/"/g,'&quot;');h+=`<div class="gr"><div class="gm"><span>${r.l}</span><span class="wr ${r.w==0?'won':''}">${r.u?'W':'R'}</span>${sn}</div><div class="tr">${ph}</div><div class="g-right"><div class="gdf-box">WF<br>${shoSVG(r.df||0)}</div><input class="gmemo" value="${esc}" placeholder="メモ" oninput="updGm(${idx},this.value)"></div></div>`}let bd=document.getElementById('bd');bd.innerHTML=h;bd.scrollTop=bd.scrollHeight}
+function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));let wL=['☀️ 晴れ','⛅ くもり','🌧️ 雨'],wnL=['🍃 弱風','🌬️ 普通','🌪️ 強風'];document.getElementById('wthBtn').textContent=wL[st.wth||0];document.getElementById('wndBtn').textContent=wnL[st.wnd||0];let o2=pn(2)+(document.getElementById('aff2').value?'('+document.getElementById('aff2').value+')':'');let o3=st.md==0?' / '+pn(3)+(document.getElementById('aff3').value?'('+document.getElementById('aff3').value+')':''):'';document.getElementById('topOpp').textContent='vs '+o2+o3;let scArr=(st.setSc||[]).slice();if(st.fin<0)scArr.push(st.g0+'-'+st.g1);document.getElementById('topSc').textContent='SET '+st.s0+'-'+st.s1+' ('+scArr.join(', ')+')';document.getElementById('hnd0').textContent=st.h0||'右';document.getElementById('hnd1').textContent=st.h1||'右';document.getElementById('hnd2').textContent=st.h2||'右';document.getElementById('hnd3').textContent=st.h3||'右';let wm=document.getElementById('winMsg');if(st.fin>=0){wm.style.display='block';wm.textContent='🏆 試合終了：'+(st.fin==0?'味方':'相手')+'の勝利！'}else{wm.style.display='none'}document.getElementById('mD').className=st.md==0?'mb on':'mb';document.getElementById('mS').className=st.md==1?'mb on':'mb';document.getElementById('aD').className=st.na==0?'mb on':'mb';document.getElementById('aN').className=st.na==1?'mb on':'mb';for(let i=0;i<6;i++)document.getElementById('r'+i+'b').className=st.rl==i?'mb on':'mb';document.getElementById('dRow0').style.display=st.md==1?'none':'flex';document.getElementById('dRow1').style.display=st.md==1?'none':'flex';document.getElementById('sTabs').style.display=st.rl>=3?'flex':'none';for(let s=0;s<3;s++)document.getElementById('st'+s).className=st.vwS==s?'stab on':'stab';document.getElementById('tbTag').textContent=st.tb==10?'【10PスーパーTB】':(st.tb==7?'【7Pタイブレーク】':'');document.getElementById('s0').textContent=st.s0;document.getElementById('s1').textContent=st.s1;document.getElementById('g0').textContent=st.g0;document.getElementById('g1').textContent=st.g1;document.getElementById('pt0').textContent=st.tb>0?st.p0:pl(st.p0);document.getElementById('pt1').textContent=st.tb>0?st.p1:pl(st.p1);for(let i=0;i<4;i++){let b=document.getElementById('sb'+i);b.className=st.sv==i?'sb on':'sb';b.textContent=st.sv==i?'🎾':'サ'}document.getElementById('sl').textContent=pn(st.sv);document.getElementById('r0').innerHTML=shoSVG(st.r0);document.getElementById('r1').innerHTML=shoSVG(st.r1);let h='';for(let idx=0;idx<st.rw.length;idx++){let r=st.rw[idx];if((r.s||0)!==st.vwS)continue;let ph='';for(let p of r.ls){ph+=`<div class="pc"><div class="ptp">${p.t}</div><div class="pmd" style="color:${p.w?'#1d3557':'#e63946'}">${p.w?'●':'〇'}</div><div class="pmm">${p.m||''}</div><div class="pbt">${p.b}</div></div>`;if(p.deuce)ph+=`<div class="dslash">/</div>`}let sn=st.md==1?'':`<span style="font-size:8px;color:#555">${pn(r.i).slice(0,2)}</span>`;let esc=(r.gm||'').replace(/"/g,'&quot;');h+=`<div class="gr"><div class="gm"><span>${r.l}</span><span class="wr ${r.w==0?'won':''}">${r.u?'W':'R'}</span>${sn}</div><div class="tr">${ph}</div><div class="g-right"><div class="gdf-box">WF<br>${shoSVG(r.df||0)}</div><input class="gmemo" value="${esc}" placeholder="メモ" oninput="updGm(${idx},this.value)"></div></div>`}let bd=document.getElementById('bd');bd.innerHTML=h;bd.scrollTop=bd.scrollHeight}
 
 function openNewMatch(){
   document.getElementById('homeScreen').style.display='none';
@@ -397,5 +385,205 @@ document.getElementById('setupScreen').style.display='none';
 document.getElementById('homeScreen').style.display='block';
 </script>
 <div id="saveChoice" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:18px"><div style="background:#fdfbf7;color:#1d3557;border-radius:10px;padding:18px;max-width:340px;width:100%;box-shadow:0 8px 28px rgba(0,0,0,.4);text-align:center"><div style="font-size:17px;font-weight:bold;margin-bottom:8px">試合記録の保存方法</div><div style="font-size:12px;margin-bottom:14px">保存方法を選んでください。</div><button onclick="saveMatch(&quot;new&quot;)" style="width:100%;padding:11px;margin:4px 0;background:#2d6a4f;color:white;border:0;border-radius:6px;font-weight:bold">＋ 新規保存</button><button id="saveOverwrite" onclick="saveMatch(&quot;overwrite&quot;)" style="display:none;width:100%;padding:11px;margin:4px 0;background:#e09f3e;color:#081c15;border:0;border-radius:6px;font-weight:bold">上書き保存</button><button onclick="document.getElementById(&quot;saveChoice&quot;).style.display=&quot;none&quot;" style="width:100%;padding:9px;margin-top:6px;background:#adb5bd;color:#212529;border:0;border-radius:6px">キャンセル</button></div></div>
+<!-- Firebase login and sync -->
+<div id="cloudLogin" style="position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;font-family:sans-serif">
+  <div style="width:100%;max-width:360px;background:#fdfbf7;color:#1d3557;border-radius:12px;padding:18px;box-shadow:0 8px 28px rgba(0,0,0,.4)">
+    <h2 style="margin:0 0 8px;font-size:19px">🎾 TENNIS BOOK ログイン</h2>
+    <p style="font-size:12px;line-height:1.6">スマホとパソコンで同じメールアドレス・パスワードを使うと、試合データを共有できます。</p>
+    <label for="cloudEmail" style="display:block;font-size:12px;font-weight:bold;margin:10px 0 4px">メールアドレス</label>
+    <input id="cloudEmail" type="email" autocomplete="username" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:6px;font-size:15px">
+    <label for="cloudPassword" style="display:block;font-size:12px;font-weight:bold;margin:10px 0 4px">パスワード</label>
+    <input id="cloudPassword" type="password" autocomplete="current-password" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:6px;font-size:15px">
+    <div id="cloudError" role="status" style="color:#c1121f;font-size:12px;min-height:18px;margin-top:8px"></div>
+    <button id="cloudLoginBtn" type="button" style="width:100%;padding:11px;background:#2d6a4f;color:white;border:0;border-radius:6px;font-weight:bold;font-size:14px">ログインして同期する</button>
+    <button id="cloudLaterBtn" type="button" style="width:100%;padding:9px;margin-top:7px;background:#e9ecef;color:#1d3557;border:0;border-radius:6px">今回はログインせずに使う</button>
+  </div>
+</div>
+<div id="cloudStatus" style="position:fixed;right:6px;bottom:6px;z-index:4000;background:#081c15;color:#d8f3dc;border:1px solid #74c69d;border-radius:6px;padding:5px 8px;font:11px sans-serif;display:flex;gap:8px;align-items:center">
+  <span id="cloudStatusText">クラウド未接続</span>
+  <button id="cloudOpenBtn" type="button" style="border:0;border-radius:4px;padding:3px 6px;background:#ffd166;color:#081c15;font-weight:bold">ログイン</button>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  'use strict';
+  const firebaseConfig = {
+    apiKey: "AIzaSyAAJM6zPjqFkkyfOIX65C4yaMh_l2BGOzA",
+    authDomain: "tennis-book-share.firebaseapp.com",
+    projectId: "tennis-book-share",
+    storageBucket: "tennis-book-share.firebasestorage.app",
+    messagingSenderId: "481803236200",
+    appId: "1:481803236200:web:6b6e3955352d5e9d7cdcdd"
+  };
+  const syncKeys = ['ts_auto','ts_records','ts_players','ts_match_type'];
+  const statusEl = document.getElementById('cloudStatusText');
+  const loginEl = document.getElementById('cloudLogin');
+  const errorEl = document.getElementById('cloudError');
+  const loginButton = document.getElementById('cloudLoginBtn');
+  const openButton = document.getElementById('cloudOpenBtn');
+  let auth, db, user = null, ready = false, applyingRemote = false;
+  let unsubscribe = null, pushTimer = null, lastRemoteSignature = '';
+
+  function status(message){ statusEl.textContent = message; }
+  function snapshotLocal(){
+    const result = {};
+    syncKeys.forEach(key => {
+      const value = localStorage.getItem(key);
+      if(value !== null) result[key] = value;
+    });
+    return result;
+  }
+  function signature(data){
+    return JSON.stringify(syncKeys.map(key => [key, data[key] ?? null]));
+  }
+  function showLogin(){ errorEl.textContent = ''; loginEl.style.display = 'flex'; }
+  function hideLogin(){ loginEl.style.display = 'none'; }
+
+  async function writeLocalToCloud(){
+    if(!user || !ready || applyingRemote) return;
+    const data = snapshotLocal();
+    const sig = signature(data);
+    if(sig === lastRemoteSignature) return;
+    status('同期中…');
+    try {
+      await db.collection('tennisBookSync').doc(user.uid).set({
+        data: data,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, {merge:true});
+      lastRemoteSignature = sig;
+      status('☁ 同期済み');
+    } catch(error) {
+      status('同期エラー');
+      console.error('TENNIS BOOK sync write failed:', error);
+    }
+  }
+  function scheduleWrite(){
+    if(!user || !ready || applyingRemote) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(writeLocalToCloud, 700);
+  }
+  function applyRemote(data){
+    applyingRemote = true;
+    try {
+      syncKeys.forEach(key => {
+        if(Object.prototype.hasOwnProperty.call(data, key) && data[key] !== null){
+          localStorage.setItem(key, data[key]);
+        } else {
+          localStorage.removeItem(key);
+        }
+      });
+    } finally {
+      applyingRemote = false;
+    }
+    lastRemoteSignature = signature(snapshotLocal());
+  }
+  async function startSync(signedInUser){
+    user = signedInUser;
+    ready = false;
+    if(unsubscribe){ unsubscribe(); unsubscribe = null; }
+    status('クラウドを確認中…');
+    const ref = db.collection('tennisBookSync').doc(user.uid);
+    try {
+      const doc = await ref.get();
+      if(doc.exists && doc.data().data && typeof doc.data().data === 'object'){
+        // Existing cloud data is loaded first so an empty second device
+        // cannot overwrite records already saved by the first device.
+        applyRemote(doc.data().data);
+      } else {
+        const initial = snapshotLocal();
+        await ref.set({data:initial,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        lastRemoteSignature = signature(initial);
+      }
+      ready = true;
+      status('☁ 同期済み');
+      unsubscribe = ref.onSnapshot(snapshot => {
+        if(!snapshot.exists || !ready) return;
+        const cloudData = snapshot.data().data || {};
+        const cloudSig = signature(cloudData);
+        if(cloudSig !== signature(snapshotLocal())){
+          applyRemote(cloudData);
+          status('別の端末の変更を反映しました');
+          // Reload so the app's in-memory match state reads the new local data.
+          location.reload();
+        } else {
+          lastRemoteSignature = cloudSig;
+          status('☁ 同期済み');
+        }
+      }, error => {
+        status('同期エラー');
+        console.error('TENNIS BOOK sync listener failed:', error);
+      });
+    } catch(error) {
+      ready = false;
+      status('接続できません');
+      errorEl.textContent = '接続できませんでした。ログイン情報とFirestoreルールを確認してください。';
+      showLogin();
+      console.error('TENNIS BOOK sync setup failed:', error);
+    }
+  }
+
+  try {
+    if(!window.firebase) throw new Error('Firebase SDK could not be loaded');
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+  } catch(error) {
+    status('Firebase読込エラー');
+    console.error(error);
+    return;
+  }
+
+  const originalSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(key,value){
+    originalSetItem.call(this,key,value);
+    if(syncKeys.includes(key)) scheduleWrite();
+  };
+  const originalRemoveItem = Storage.prototype.removeItem;
+  Storage.prototype.removeItem = function(key){
+    originalRemoveItem.call(this,key);
+    if(syncKeys.includes(key)) scheduleWrite();
+  };
+
+  openButton.addEventListener('click', () => {
+    if(user) auth.signOut(); else showLogin();
+  });
+  document.getElementById('cloudLaterBtn').addEventListener('click',hideLogin);
+  loginButton.addEventListener('click',async () => {
+    const email = document.getElementById('cloudEmail').value.trim();
+    const password = document.getElementById('cloudPassword').value;
+    if(!email || !password){ errorEl.textContent = 'メールアドレスとパスワードを入力してください。'; return; }
+    loginButton.disabled = true;
+    errorEl.textContent = 'ログイン中…';
+    try {
+      await auth.signInWithEmailAndPassword(email,password);
+      hideLogin();
+    } catch(error) {
+      errorEl.textContent = 'ログインできません。メールアドレスとパスワードを確認してください。';
+      console.error('TENNIS BOOK login failed:',error);
+    } finally {
+      loginButton.disabled = false;
+    }
+  });
+  auth.onAuthStateChanged(async signedInUser => {
+    user = signedInUser;
+    if(user){
+      openButton.textContent = 'ログアウト';
+      await startSync(user);
+    } else {
+      ready = false;
+      if(unsubscribe){ unsubscribe(); unsubscribe = null; }
+      openButton.textContent = 'ログイン';
+      status('クラウド未接続');
+    }
+  });
+  if(!localStorage.getItem('ts_cloud_prompt_seen')){
+    localStorage.setItem('ts_cloud_prompt_seen','1');
+    setTimeout(() => { if(!user) showLogin(); },900);
+  }
+})();
+</script>
+
 </body>
 </html>
