@@ -749,10 +749,10 @@ document.getElementById('homeScreen').style.display='block';
         const cloudData = snapshot.data().data || {};
         const cloudSig = signature(cloudData);
         if(cloudSig !== signature(snapshotLocal())){
+          // スコア入力中のページ再読み込みは入力画面を失わせるため行わない。
+          // クラウドデータは端末内へ反映し、現在の画面・入力中の状態は維持する。
           applyRemote(cloudData);
-          status('別の端末の変更を反映しました');
-          // Reload so the app's in-memory match state reads the new local data.
-          location.reload();
+          status('☁ 別端末の更新を受信（入力画面は維持）');
         } else {
           lastRemoteSignature = cloudSig;
           if(!hasCloudError) status('☁ 同期済み');
