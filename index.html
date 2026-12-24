@@ -341,24 +341,23 @@ function renderServe(){
   }
 
   function section(title,pts,isService){
-    // サーブ統計は、1st=W/B/C、2nd=2W/2B/2C の記録だけを集計する。
-    // 未入力やサーブ以外の記録を分母に混ぜない。
-    let first=0,firstWon=0,second=0,secondWon=0,wf=0;
+    let tot=pts.length,first=0,firstWon=0,second=0,secondWon=0,wf=0;
     let cs={W:[0,0],B:[0,0],C:[0,0],'2W':[0,0],'2B':[0,0],'2C':[0,0]};
     for(let p of pts){
-      let isFirst=['W','B','C'].includes(p.t);
-      let isSecond=['2W','2B','2C'].includes(p.t);
+      let isFirst=(p.t=='W'||p.t=='B'||p.t=='C');
+      let isSecond=(p.t=='2W'||p.t=='2B'||p.t=='2C');
       if(isFirst){first++;if(p.won)firstWon++}
       else if(isSecond){second++;if(p.won)secondWon++}
-      else { continue; }
       if(p.b=='WF')wf++;
       if(cs[p.t]){cs[p.t][0]++;if(p.won)cs[p.t][1]++}
     }
-    let tot=first+second;
     let firstPct=first?Math.round(firstWon/first*100):0;
     let secondPct=second?Math.round(secondWon/second*100):0;
     let firstProb=tot?Math.round(first/tot*100):0;
-    let secondProb=tot?Math.round(second/tot*100):0;
+    // 2nd serve-in rate: successful second serves (2W/2B/2C) divided by
+    // all second-serve attempts (successful second serves + double faults).
+    let secondAttempts=second+wf;
+    let secondProb=secondAttempts?Math.round(second/secondAttempts*100):0;
     let group=isService?'service':'return';
     let topW=Object.entries(winMap[group]).sort((a,b)=>b[1]-a[1]).slice(0,5);
     let topL=Object.entries(loseMap[group]).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -366,7 +365,7 @@ function renderServe(){
       <div style="font-size:13px;font-weight:bold;color:#1d3557;margin-bottom:7px">${title}</div>
       <div class="stat-grid">
         <div class="stat-card"><span>1stサーブ確率</span><strong>${firstProb}%</strong><span style="font-size:9px">(${first}/${tot}P)</span></div>
-        <div class="stat-card"><span>2ndサーブ確率</span><strong>${secondProb}%</strong><span style="font-size:9px">(${second}/${tot}P)</span></div>
+        <div class="stat-card"><span>2ndサーブ確率</span><strong>${secondProb}%</strong><span style="font-size:9px">(${second}/${secondAttempts}P)</span></div>
         <div class="stat-card"><span>1stサーブ時の${isService?'ポイント取得':'リターン得点'}率</span><strong style="color:#2d6a4f">${firstPct}%</strong><span style="font-size:9px">(${firstWon}/${first}P)</span></div>
         <div class="stat-card"><span>2ndサーブ時の${isService?'ポイント取得':'リターン得点'}率</span><strong style="color:#457b9d">${secondPct}%</strong><span style="font-size:9px">(${secondWon}/${second}P${isService?' / WF:'+wf:''})</span></div>
       </div>
@@ -754,10 +753,10 @@ document.getElementById('homeScreen').style.display='block';
         const cloudData = snapshot.data().data || {};
         const cloudSig = signature(cloudData);
         if(cloudSig !== signature(snapshotLocal())){
-          // スコア入力中のページ再読み込みは入力画面を失わせるため行わない。
-          // クラウドデータは端末内へ反映し、現在の画面・入力中の状態は維持する。
           applyRemote(cloudData);
-          status('☁ 別端末の更新を受信（入力画面は維持）');
+          status('別の端末の変更を反映しました');
+          // Reload so the app's in-memory match state reads the new local data.
+          location.reload();
         } else {
           lastRemoteSignature = cloudSig;
           if(!hasCloudError) status('☁ 同期済み');
