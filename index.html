@@ -384,6 +384,9 @@ function renderServe(){
 }
 function getSheet(){let s=localStorage.getItem('ts_records');if(s)return JSON.parse(s);let init=[{dt:'2026',tt:'関東学生テニストーナメント大会',pl:'有明テニスの森',res:'川上 ◯ 6-1、6-1 × 篭田稜久（日本大学）',memo:'山田と上手く連携できた。いつも通り',st:null},{dt:'2026',tt:'関東学生テニストーナメント大会',pl:'有明テニスの森',res:'川上 ◯ 5-7、6-2、7-6(4) × 根門寿尚（中央大学）',memo:'2セット目は相手のボールに慣れたことが大きかった。',st:null},{dt:'2026',tt:'関東学生テニストーナメント大会',pl:'有明テニスの森',res:'川上・山田 × 7-5、6-4、10-8 ◯ 水野惺矢・杉本一樹（明治大学）',memo:'',st:null}];localStorage.setItem('ts_records',JSON.stringify(init));return init}
 let currentRecordIndex=null;
+// 再読み込み直後や過去データ閲覧中に、新規戦績を誤って作らないための制御
+let allowCreateRecord=false;
+let suspendAutoSave=false;
 function buildCurrentRecord(){
   const dt=document.getElementById('mDate').value||new Date().toLocaleDateString();
   const tt=document.getElementById('mTitle').value||'無題の大会';
@@ -400,7 +403,10 @@ function buildCurrentRecord(){
 }
 let autoSaveTimer=null;
 function autoSaveRecord(){
+  if(suspendAutoSave)return;
   const hasPoints=st.rw.some(g=>g.ls&&g.ls.length>0);
+  // 新規試合として明示的に開始した場合、または既存試合を開いている場合だけ保存
+  if(currentRecordIndex===null&&!allowCreateRecord)return;
   if(currentRecordIndex===null&&!hasPoints)return;
   clearTimeout(autoSaveTimer);
   const hint=document.getElementById('autoSaveHint');if(hint)hint.textContent='保存中…';
@@ -408,7 +414,7 @@ function autoSaveRecord(){
     try{
       const recs=getSheet(),record=buildCurrentRecord();
       if(currentRecordIndex!==null&&recs[currentRecordIndex])recs[currentRecordIndex]=record;
-      else {recs.unshift(record);currentRecordIndex=0;}
+      else {recs.unshift(record);currentRecordIndex=0;allowCreateRecord=false;}
       localStorage.setItem('ts_records',JSON.stringify(recs));
       const el=document.getElementById('autoSaveHint');if(el)el.textContent='✓ 自動保存済み';
       if(curTab===1)renderSheet();
@@ -421,7 +427,7 @@ function renderMemo(){let recs=getSheet();let h='';for(let i=0;i<recs.length;i++
 function updRec(i,k,v){let recs=getSheet();recs[i][k]=v;localStorage.setItem('ts_records',JSON.stringify(recs))}
 function addBlankRow(){let recs=getSheet();recs.unshift({dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
 function delRec(i){if(confirm('この試合を削除しますか？')){let recs=getSheet();recs.splice(i,1);localStorage.setItem('ts_records',JSON.stringify(recs));renderSheet()}}
-function loadRec(i){let recs=getSheet();let r=recs[i];if(r&&r.st){currentRecordIndex=i;st=r.st;document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;document.getElementById('mMemo').value=r.memo||'';syncScoreToSetup();if(r.n0)document.getElementById('p0').value=r.n0;if(r.n1)document.getElementById('p1').value=r.n1;if(r.n2)document.getElementById('p2').value=r.n2;if(r.n3)document.getElementById('p3').value=r.n3;setTab(0);dw()}}
+function loadRec(i){let recs=getSheet();let r=recs[i];if(r&&r.st){clearTimeout(autoSaveTimer);currentRecordIndex=i;allowCreateRecord=false;suspendAutoSave=true;st=r.st;document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;document.getElementById('mMemo').value=r.memo||'';syncScoreToSetup();if(r.n0)document.getElementById('p0').value=r.n0;if(r.n1)document.getElementById('p1').value=r.n1;if(r.n2)document.getElementById('p2').value=r.n2;if(r.n3)document.getElementById('p3').value=r.n3;setTab(0);dw();suspendAutoSave=false}}
 function exportCSV(){let recs=getSheet();let x='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org"><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:6px 10px;vertical-align:middle;white-space:nowrap}th{background:#1d3557;color:#fff;font-weight:bold}.mm{white-space:normal;width:320px}</style></head><body><table><tr><th>日付</th><th>大会名</th><th>場所</th><th>ラウンド</th><th>リーグ戦</th><th>天気</th><th>風</th><th>試合結果</th><th>試合内容</th></tr>';for(let r of recs){x+=`<tr><td>${r.dt}</td><td>${r.tt}</td><td>${r.pl}</td><td>${r.round||''}</td><td>${r.league||''}</td><td>${['晴れ','くもり','雨'][r.weather??0]}</td><td>${['弱風','普通','強風'][r.wind??0]}</td><td>${r.res}</td><td class="mm">${r.memo}</td></tr>`}x+='</table></body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/vnd.ms-excel'}));a.download='テニス戦績表.xls';a.click()}
 function toggleScoreCorrectionMode(){
   scoreCorrectionMode=!scoreCorrectionMode;
@@ -494,7 +500,9 @@ function toggleGameMark(idx){
 function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));autoSaveRecord();let wL=['☀️ 晴れ','⛅ くもり','🌧️ 雨'],wnL=['🍃 弱風','🌬️ 普通','🌪️ 強風'];document.getElementById('wthBtn').textContent=wL[st.wth||0];document.getElementById('wndBtn').textContent=wnL[st.wnd||0];let o2=pn(2)+(document.getElementById('aff2').value?'('+document.getElementById('aff2').value+')':'');let o3=st.md==0?' / '+pn(3)+(document.getElementById('aff3').value?'('+document.getElementById('aff3').value+')':''):'';document.getElementById('topOpp').textContent='vs '+o2+o3;let scArr=(st.setSc||[]).slice();if(st.fin<0)scArr.push(st.g0+'-'+st.g1);document.getElementById('topSc').textContent='SET '+st.s0+'-'+st.s1+' ('+scArr.join(', ')+')';document.getElementById('hnd0').textContent=st.h0||'右';document.getElementById('hnd1').textContent=st.h1||'右';document.getElementById('hnd2').textContent=st.h2||'右';document.getElementById('hnd3').textContent=st.h3||'右';let wm=document.getElementById('winMsg');if(st.fin>=0){wm.style.display='block';wm.textContent='🏆 試合終了：'+(st.fin==0?'味方':'相手')+'の勝利！'}else{wm.style.display='none'}document.getElementById('mD').className=st.md==0?'mb on':'mb';document.getElementById('mS').className=st.md==1?'mb on':'mb';document.getElementById('aD').className=st.na==0?'mb on':'mb';document.getElementById('aN').className=st.na==1?'mb on':'mb';for(let i=0;i<6;i++)document.getElementById('r'+i+'b').className=st.rl==i?'mb on':'mb';document.getElementById('dRow0').style.display=st.md==1?'none':'flex';document.getElementById('dRow1').style.display=st.md==1?'none':'flex';document.getElementById('sTabs').style.display=st.rl>=3?'flex':'none';for(let s=0;s<3;s++)document.getElementById('st'+s).className=st.vwS==s?'stab on':'stab';document.getElementById('tbTag').textContent=st.tb==10?'【10PスーパーTB】':(st.tb==7?'【7Pタイブレーク】':'');document.getElementById('s0').textContent=st.s0;document.getElementById('s1').textContent=st.s1;document.getElementById('g0').textContent=st.g0;document.getElementById('g1').textContent=st.g1;document.getElementById('pt0').textContent=st.tb>0?st.p0:pl(st.p0);document.getElementById('pt1').textContent=st.tb>0?st.p1:pl(st.p1);for(let i=0;i<4;i++){let b=document.getElementById('sb'+i);b.className=st.sv==i?'sb on':'sb';b.textContent=st.sv==i?'🎾':'サ'}document.getElementById('sl').textContent=pn(st.sv);document.getElementById('r0').innerHTML=shoSVG(st.r0);document.getElementById('r1').innerHTML=shoSVG(st.r1);let h='';for(let idx=0;idx<st.rw.length;idx++){let r=st.rw[idx];if((r.s||0)!==st.vwS)continue;let ph='';for(let pi=0;pi<r.ls.length;pi++){let p=r.ls[pi];ph+=`<div class="pc" role="button" tabindex="0" title="タップして重要ポイントにチェック／スコア修正モード中は内容を編集" onclick="handlePointTap(${idx},${pi})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handlePointTap(${idx},${pi})}" style="cursor:pointer;outline:1px dashed rgba(255,255,255,.18);border-radius:3px"><div class="ptp">${p.t||'－'}</div>${p.important?'<div class="point-mark" title="重要ポイント">✓</div>':''}<div class="pmd" style="color:${p.w?'#1d3557':'#e63946'}">${p.w?'●':'〇'}</div><div class="pmm">${p.m||''}</div><div class="pbt">${p.b||''}</div></div>`;if(p.deuce)ph+=`<div class="dslash">/</div>`}let sn=st.md==1?'':`<span style="font-size:8px;color:#555">${pn(r.i).slice(0,2)}</span>`;let esc=(r.gm||'').replace(/"/g,'&quot;');h+=`<div class="gr"><div class="gm"><span>${r.l}</span><button type="button" class="wr ${r.marked?'marked':''}" onclick="toggleGameMark(${idx})" aria-label="${r.u?'W':'R'}ゲームを重要ゲームとしてマーク" aria-pressed="${r.marked?'true':'false'}" title="タップして重要ゲームにマーク">${r.u?'W':'R'}</button>${sn}</div><div class="tr">${ph}</div><div class="g-right"><div class="gdf-box">WF<br>${shoSVG(r.df||0)}</div><input class="gmemo" value="${esc}" placeholder="メモ" oninput="updGm(${idx},this.value)"></div></div>`}let bd=document.getElementById('bd');bd.innerHTML=h;bd.scrollTop=bd.scrollHeight}
 
 function openNewMatch(){
+  clearTimeout(autoSaveTimer);
   currentRecordIndex=null;
+  allowCreateRecord=false;
   document.getElementById('homeScreen').style.display='none';
   document.getElementById('setupScreen').style.display='block';
   document.getElementById('setupDate').value=new Date().toISOString().slice(0,10);
@@ -531,6 +539,9 @@ function toggleSetupPlayers(){
   document.getElementById('setupOpponentPartner').style.display=dbl?'block':'none';
 }
 function beginMatch(skipRequired=false){
+  clearTimeout(autoSaveTimer);
+  currentRecordIndex=null;
+  allowCreateRecord=true;
   const val=id=>document.getElementById(id).value.trim();
   const type=val('setupType');
   const names=[val('setupP0'),val('setupP1'),val('setupP2'),val('setupP3')];
