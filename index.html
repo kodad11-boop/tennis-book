@@ -53,7 +53,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 .pmd{font-size:11px;font-weight:bold;height:13px}
 .pmm{font-size:7px;color:#1d3557;font-weight:bold;height:9px}
 .pbt{font-size:7px;color:#d62828;font-weight:bold;height:9px}
-.point-mark{display:inline-flex;align-items:center;justify-content:center;color:#e63946;border:2px solid #e63946;border-radius:50%;width:13px;height:13px;font-size:8px;line-height:9px;font-weight:bold;margin-bottom:1px}
+.point-mark{display:inline-flex;align-items:center;justify-content:center;color:#fff;background:#198754;border:1px solid #146c43;border-radius:3px;width:13px;height:13px;font-size:10px;line-height:11px;font-weight:900;margin-bottom:1px;box-sizing:border-box}
 .dslash{color:#e63946;font-size:16px;font-weight:bold}
 .g-right{display:flex;align-items:center;gap:3px;flex-shrink:0;border-left:1px dashed #ced4da;padding-left:3px}
 .gdf-box{font-size:7px;color:#d62828;font-weight:bold;min-width:28px;text-align:center;line-height:1.1}
@@ -206,7 +206,11 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 <div class="pl"><button class="sb" id="sb2" onclick="sv(2)">サ</button><div class="pl-fields"><div class="pl-field"><span class="pl-hint">氏名</span><input class="ni" id="p2" placeholder="氏名"></div><div class="pl-field"><span class="pl-hint">所属</span><input class="ai" id="aff2" placeholder="所属"></div></div><button class="hb" id="hnd2" onclick="tgHnd(2)">右</button></div>
 <div class="pl" id="dRow1"><button class="sb" id="sb3" onclick="sv(3)">サ</button><div class="pl-fields"><div class="pl-field"><span class="pl-hint">氏名</span><input class="ni" id="p3" placeholder="氏名"></div><div class="pl-field"><span class="pl-hint">所属</span><input class="ai" id="aff3" placeholder="所属"></div></div><button class="hb" id="hnd3" onclick="tgHnd(3)">右</button></div>
 </div><div class="nm"><div class="nb"><span>SET</span><strong id="s1">0</strong></div><div class="nb"><span>GAME</span><strong id="g1">0</strong></div><div class="nb"><span>PT</span><strong class="pt" id="pt1">0</strong></div></div></div>
-<input id="mMemo" style="background:rgba(255,255,255,.15);border:none;border-radius:3px;color:#fff;padding:3px;font-size:9px;width:100%;margin-top:2px" placeholder="試合全体のメモ（保存でメモ帳へ転記）">
+<div style="display:flex;gap:4px;align-items:center;margin-top:3px;width:100%">
+<input id="mMemo" style="background:rgba(255,255,255,.15);border:none;border-radius:3px;color:#fff;padding:5px;font-size:10px;flex:1;min-width:0" placeholder="試合全体のメモ（文字・音声入力）">
+<button type="button" id="memoMicBtn" onclick="toggleMemoVoice()" aria-label="メモを音声入力" style="background:#ffd166;color:#081c15;border:1px solid #f4a261;border-radius:5px;padding:5px 9px;font-size:15px;font-weight:bold;white-space:nowrap">🎤</button>
+</div>
+<div id="memoVoiceStatus" aria-live="polite" style="font-size:9px;color:#d8f3dc;min-height:12px;margin-top:2px"></div>
 </div>
 <div class="sh">
 <div class="stabs" id="sTabs"><button class="stab on" id="st0" onclick="vwSet(0)">1stセット</button><button class="stab" id="st1" onclick="vwSet(1)">2ndセット</button><button class="stab" id="st2" onclick="vwSet(2)">3rdセット</button></div>
@@ -436,7 +440,7 @@ function handlePointTap(gameIndex,pointIndex){
     openPointEditor(gameIndex,pointIndex);
     return;
   }
-  // 通常時のポイントタップは重要ポイントの○付け／解除だけ
+  // 通常時のポイントタップは重要ポイントのチェック付け／解除だけ
   point.important=!point.important;
   dw();
 }
@@ -487,7 +491,7 @@ function toggleGameMark(idx){
   game.marked=!game.marked;
   dw();
 }
-function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));autoSaveRecord();let wL=['☀️ 晴れ','⛅ くもり','🌧️ 雨'],wnL=['🍃 弱風','🌬️ 普通','🌪️ 強風'];document.getElementById('wthBtn').textContent=wL[st.wth||0];document.getElementById('wndBtn').textContent=wnL[st.wnd||0];let o2=pn(2)+(document.getElementById('aff2').value?'('+document.getElementById('aff2').value+')':'');let o3=st.md==0?' / '+pn(3)+(document.getElementById('aff3').value?'('+document.getElementById('aff3').value+')':''):'';document.getElementById('topOpp').textContent='vs '+o2+o3;let scArr=(st.setSc||[]).slice();if(st.fin<0)scArr.push(st.g0+'-'+st.g1);document.getElementById('topSc').textContent='SET '+st.s0+'-'+st.s1+' ('+scArr.join(', ')+')';document.getElementById('hnd0').textContent=st.h0||'右';document.getElementById('hnd1').textContent=st.h1||'右';document.getElementById('hnd2').textContent=st.h2||'右';document.getElementById('hnd3').textContent=st.h3||'右';let wm=document.getElementById('winMsg');if(st.fin>=0){wm.style.display='block';wm.textContent='🏆 試合終了：'+(st.fin==0?'味方':'相手')+'の勝利！'}else{wm.style.display='none'}document.getElementById('mD').className=st.md==0?'mb on':'mb';document.getElementById('mS').className=st.md==1?'mb on':'mb';document.getElementById('aD').className=st.na==0?'mb on':'mb';document.getElementById('aN').className=st.na==1?'mb on':'mb';for(let i=0;i<6;i++)document.getElementById('r'+i+'b').className=st.rl==i?'mb on':'mb';document.getElementById('dRow0').style.display=st.md==1?'none':'flex';document.getElementById('dRow1').style.display=st.md==1?'none':'flex';document.getElementById('sTabs').style.display=st.rl>=3?'flex':'none';for(let s=0;s<3;s++)document.getElementById('st'+s).className=st.vwS==s?'stab on':'stab';document.getElementById('tbTag').textContent=st.tb==10?'【10PスーパーTB】':(st.tb==7?'【7Pタイブレーク】':'');document.getElementById('s0').textContent=st.s0;document.getElementById('s1').textContent=st.s1;document.getElementById('g0').textContent=st.g0;document.getElementById('g1').textContent=st.g1;document.getElementById('pt0').textContent=st.tb>0?st.p0:pl(st.p0);document.getElementById('pt1').textContent=st.tb>0?st.p1:pl(st.p1);for(let i=0;i<4;i++){let b=document.getElementById('sb'+i);b.className=st.sv==i?'sb on':'sb';b.textContent=st.sv==i?'🎾':'サ'}document.getElementById('sl').textContent=pn(st.sv);document.getElementById('r0').innerHTML=shoSVG(st.r0);document.getElementById('r1').innerHTML=shoSVG(st.r1);let h='';for(let idx=0;idx<st.rw.length;idx++){let r=st.rw[idx];if((r.s||0)!==st.vwS)continue;let ph='';for(let pi=0;pi<r.ls.length;pi++){let p=r.ls[pi];ph+=`<div class="pc" role="button" tabindex="0" title="タップして重要ポイントに○／スコア修正モード中は内容を編集" onclick="handlePointTap(${idx},${pi})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handlePointTap(${idx},${pi})}" style="cursor:pointer;outline:1px dashed rgba(255,255,255,.18);border-radius:3px"><div class="ptp">${p.t||'－'}</div>${p.important?'<div class="point-mark" title="重要ポイント">○</div>':''}<div class="pmd" style="color:${p.w?'#1d3557':'#e63946'}">${p.w?'●':'〇'}</div><div class="pmm">${p.m||''}</div><div class="pbt">${p.b||''}</div></div>`;if(p.deuce)ph+=`<div class="dslash">/</div>`}let sn=st.md==1?'':`<span style="font-size:8px;color:#555">${pn(r.i).slice(0,2)}</span>`;let esc=(r.gm||'').replace(/"/g,'&quot;');h+=`<div class="gr"><div class="gm"><span>${r.l}</span><button type="button" class="wr ${r.marked?'marked':''}" onclick="toggleGameMark(${idx})" aria-label="${r.u?'W':'R'}ゲームを重要ゲームとしてマーク" aria-pressed="${r.marked?'true':'false'}" title="タップして重要ゲームに〇">${r.u?'W':'R'}</button>${sn}</div><div class="tr">${ph}</div><div class="g-right"><div class="gdf-box">WF<br>${shoSVG(r.df||0)}</div><input class="gmemo" value="${esc}" placeholder="メモ" oninput="updGm(${idx},this.value)"></div></div>`}let bd=document.getElementById('bd');bd.innerHTML=h;bd.scrollTop=bd.scrollHeight}
+function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));autoSaveRecord();let wL=['☀️ 晴れ','⛅ くもり','🌧️ 雨'],wnL=['🍃 弱風','🌬️ 普通','🌪️ 強風'];document.getElementById('wthBtn').textContent=wL[st.wth||0];document.getElementById('wndBtn').textContent=wnL[st.wnd||0];let o2=pn(2)+(document.getElementById('aff2').value?'('+document.getElementById('aff2').value+')':'');let o3=st.md==0?' / '+pn(3)+(document.getElementById('aff3').value?'('+document.getElementById('aff3').value+')':''):'';document.getElementById('topOpp').textContent='vs '+o2+o3;let scArr=(st.setSc||[]).slice();if(st.fin<0)scArr.push(st.g0+'-'+st.g1);document.getElementById('topSc').textContent='SET '+st.s0+'-'+st.s1+' ('+scArr.join(', ')+')';document.getElementById('hnd0').textContent=st.h0||'右';document.getElementById('hnd1').textContent=st.h1||'右';document.getElementById('hnd2').textContent=st.h2||'右';document.getElementById('hnd3').textContent=st.h3||'右';let wm=document.getElementById('winMsg');if(st.fin>=0){wm.style.display='block';wm.textContent='🏆 試合終了：'+(st.fin==0?'味方':'相手')+'の勝利！'}else{wm.style.display='none'}document.getElementById('mD').className=st.md==0?'mb on':'mb';document.getElementById('mS').className=st.md==1?'mb on':'mb';document.getElementById('aD').className=st.na==0?'mb on':'mb';document.getElementById('aN').className=st.na==1?'mb on':'mb';for(let i=0;i<6;i++)document.getElementById('r'+i+'b').className=st.rl==i?'mb on':'mb';document.getElementById('dRow0').style.display=st.md==1?'none':'flex';document.getElementById('dRow1').style.display=st.md==1?'none':'flex';document.getElementById('sTabs').style.display=st.rl>=3?'flex':'none';for(let s=0;s<3;s++)document.getElementById('st'+s).className=st.vwS==s?'stab on':'stab';document.getElementById('tbTag').textContent=st.tb==10?'【10PスーパーTB】':(st.tb==7?'【7Pタイブレーク】':'');document.getElementById('s0').textContent=st.s0;document.getElementById('s1').textContent=st.s1;document.getElementById('g0').textContent=st.g0;document.getElementById('g1').textContent=st.g1;document.getElementById('pt0').textContent=st.tb>0?st.p0:pl(st.p0);document.getElementById('pt1').textContent=st.tb>0?st.p1:pl(st.p1);for(let i=0;i<4;i++){let b=document.getElementById('sb'+i);b.className=st.sv==i?'sb on':'sb';b.textContent=st.sv==i?'🎾':'サ'}document.getElementById('sl').textContent=pn(st.sv);document.getElementById('r0').innerHTML=shoSVG(st.r0);document.getElementById('r1').innerHTML=shoSVG(st.r1);let h='';for(let idx=0;idx<st.rw.length;idx++){let r=st.rw[idx];if((r.s||0)!==st.vwS)continue;let ph='';for(let pi=0;pi<r.ls.length;pi++){let p=r.ls[pi];ph+=`<div class="pc" role="button" tabindex="0" title="タップして重要ポイントにチェック／スコア修正モード中は内容を編集" onclick="handlePointTap(${idx},${pi})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handlePointTap(${idx},${pi})}" style="cursor:pointer;outline:1px dashed rgba(255,255,255,.18);border-radius:3px"><div class="ptp">${p.t||'－'}</div>${p.important?'<div class="point-mark" title="重要ポイント">✓</div>':''}<div class="pmd" style="color:${p.w?'#1d3557':'#e63946'}">${p.w?'●':'〇'}</div><div class="pmm">${p.m||''}</div><div class="pbt">${p.b||''}</div></div>`;if(p.deuce)ph+=`<div class="dslash">/</div>`}let sn=st.md==1?'':`<span style="font-size:8px;color:#555">${pn(r.i).slice(0,2)}</span>`;let esc=(r.gm||'').replace(/"/g,'&quot;');h+=`<div class="gr"><div class="gm"><span>${r.l}</span><button type="button" class="wr ${r.marked?'marked':''}" onclick="toggleGameMark(${idx})" aria-label="${r.u?'W':'R'}ゲームを重要ゲームとしてマーク" aria-pressed="${r.marked?'true':'false'}" title="タップして重要ゲームにマーク">${r.u?'W':'R'}</button>${sn}</div><div class="tr">${ph}</div><div class="g-right"><div class="gdf-box">WF<br>${shoSVG(r.df||0)}</div><input class="gmemo" value="${esc}" placeholder="メモ" oninput="updGm(${idx},this.value)"></div></div>`}let bd=document.getElementById('bd');bd.innerHTML=h;bd.scrollTop=bd.scrollHeight}
 
 function openNewMatch(){
   currentRecordIndex=null;
@@ -827,5 +831,37 @@ document.getElementById('homeScreen').style.display='block';
 })();
 </script>
 
+
+<script>
+// 音声メモ入力（対応ブラウザでは日本語音声を文字に変換）
+let memoRecognition = null;
+let memoVoiceActive = false;
+function toggleMemoVoice(){
+  const status=document.getElementById('memoVoiceStatus');
+  const btn=document.getElementById('memoMicBtn');
+  if(memoVoiceActive){try{memoRecognition.stop()}catch(e){};return;}
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){status.textContent='このブラウザは音声入力に対応していません。キーボードのマイク機能をお使いください。';return;}
+  memoRecognition=new SpeechRecognition();
+  memoRecognition.lang='ja-JP';
+  memoRecognition.continuous=false;
+  memoRecognition.interimResults=true;
+  let finalText='';
+  memoRecognition.onstart=()=>{memoVoiceActive=true;btn.textContent='■ 停止';btn.style.background='#f4a261';status.textContent='🎙️ 話してください…';};
+  memoRecognition.onresult=(event)=>{
+    let interim='';
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      const text=event.results[i][0].transcript;
+      if(event.results[i].isFinal) finalText+=text;
+      else interim+=text;
+    }
+    if(finalText){const input=document.getElementById('mMemo');input.value+=(input.value?' ':'')+finalText;input.dispatchEvent(new Event('input',{bubbles:true}));finalText='';}
+    status.textContent=interim?'認識中：'+interim:(memoVoiceActive?'🎙️ 話してください…':'');
+  };
+  memoRecognition.onerror=(event)=>{memoVoiceActive=false;btn.textContent='🎤';btn.style.background='#ffd166';status.textContent=event.error==='not-allowed'?'マイクの使用が許可されていません。ブラウザの設定を確認してください。':'音声入力エラー：'+event.error;};
+  memoRecognition.onend=()=>{memoVoiceActive=false;btn.textContent='🎤';btn.style.background='#ffd166';if(status.textContent.includes('話してください'))status.textContent='音声入力を終了しました。';};
+  try{memoRecognition.start()}catch(e){status.textContent='音声入力を開始できませんでした。もう一度お試しください。';}
+}
+</script>
 </body>
 </html>
