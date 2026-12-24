@@ -341,15 +341,20 @@ function renderServe(){
   }
 
   function section(title,pts,isService){
-    let tot=pts.length,first=0,firstWon=0,second=0,secondWon=0,wf=0;
+    // サーブ統計は、1st=W/B/C、2nd=2W/2B/2C の記録だけを集計する。
+    // 未入力やサーブ以外の記録を分母に混ぜない。
+    let first=0,firstWon=0,second=0,secondWon=0,wf=0;
     let cs={W:[0,0],B:[0,0],C:[0,0],'2W':[0,0],'2B':[0,0],'2C':[0,0]};
     for(let p of pts){
-      let isFirst=(p.t=='W'||p.t=='B'||p.t=='C');
+      let isFirst=['W','B','C'].includes(p.t);
+      let isSecond=['2W','2B','2C'].includes(p.t);
       if(isFirst){first++;if(p.won)firstWon++}
-      else{second++;if(p.won)secondWon++}
+      else if(isSecond){second++;if(p.won)secondWon++}
+      else { continue; }
       if(p.b=='WF')wf++;
       if(cs[p.t]){cs[p.t][0]++;if(p.won)cs[p.t][1]++}
     }
+    let tot=first+second;
     let firstPct=first?Math.round(firstWon/first*100):0;
     let secondPct=second?Math.round(secondWon/second*100):0;
     let firstProb=tot?Math.round(first/tot*100):0;
