@@ -102,14 +102,6 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 @media(max-width:520px){.setup-grid{grid-template-columns:1fr}.setup-screen{padding:8px}.setup-card{padding:12px}}
 
 </style>
-
-
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#1b4332">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="TENNIS BOOK">
-<link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body>
 <div id="homeScreen" class="setup-screen">
@@ -455,17 +447,7 @@ function restoreRecordPlayers(r){
 }
 function loadRec(i){let recs=getSheet();let r=recs[i];if(r&&r.st){clearTimeout(autoSaveTimer);currentRecordIndex=i;allowCreateRecord=false;suspendAutoSave=true;st=r.st;document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;document.getElementById('mMemo').value=r.memo||'';restoreRecordPlayers(r);syncScoreToSetup();setTab(0);dw();suspendAutoSave=false}}
 function loadAnalysis(i){let recs=getSheet();let r=recs[i];if(!r||!r.st)return;clearTimeout(autoSaveTimer);currentRecordIndex=i;allowCreateRecord=false;suspendAutoSave=true;st=r.st;document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;document.getElementById('mMemo').value=r.memo||'';restoreRecordPlayers(r);syncScoreToSetup();setTab(3);dw();suspendAutoSave=false}
-function exportCSV(){let recs=getSheet();let x='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org"><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:6px 10px;vertical-align:middle;white-space:nowrap}th{background:#1d3557;color:#fff;font-weight:bold}.mm{white-space:normal;width:320px}</style></head><body><table><tr><th>日付</th><th>大会名</th><th>場所</th><th>ラウンド</th><th>リーグ戦</th><th>天気</th><th>風</th><th>試合結果</th><th>試合内容</th></tr>';for(let r of recs){x+=`<tr><td>${r.dt}</td><td>${r.tt}</td><td>${r.pl}</td><td>${r.round||''}</td><td>${r.league||''}</td><td>${['晴れ','くもり','雨'][r.weather??0]}</td><td>${['弱風','普通','強風'][r.wind??0]}</td><td>${r.res}</td><td class="mm">${r.memo}</td></tr>`}x+='</table>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(error => {
-      console.error('TENNIS BOOK service worker registration failed:', error);
-    });
-  });
-}
-</script>
-</body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/vnd.ms-excel'}));a.download='テニス戦績表.xls';a.click()}
+function exportCSV(){let recs=getSheet();let x='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org"><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:6px 10px;vertical-align:middle;white-space:nowrap}th{background:#1d3557;color:#fff;font-weight:bold}.mm{white-space:normal;width:320px}</style></head><body><table><tr><th>日付</th><th>大会名</th><th>場所</th><th>ラウンド</th><th>リーグ戦</th><th>天気</th><th>風</th><th>試合結果</th><th>試合内容</th></tr>';for(let r of recs){x+=`<tr><td>${r.dt}</td><td>${r.tt}</td><td>${r.pl}</td><td>${r.round||''}</td><td>${r.league||''}</td><td>${['晴れ','くもり','雨'][r.weather??0]}</td><td>${['弱風','普通','強風'][r.wind??0]}</td><td>${r.res}</td><td class="mm">${r.memo}</td></tr>`}x+='</table></body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/vnd.ms-excel'}));a.download='テニス戦績表.xls';a.click()}
 function toggleScoreCorrectionMode(){
   scoreCorrectionMode=!scoreCorrectionMode;
   const b=document.getElementById('scoreCorrectionBtn');
