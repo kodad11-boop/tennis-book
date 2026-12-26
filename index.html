@@ -734,7 +734,10 @@ document.getElementById('homeScreen').style.display='block';
     if(user && ready){if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}status('通信復帰・同期中…');writeLocalToCloud();}
   });
   window.addEventListener('offline',()=>{if(user){hasCloudError=true;status('⚠ オフライン・端末内に保存中');if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}}});
-  window.addEventListener('beforeunload',()=>{if(pushTimer)clearTimeout(pushTimer);});
+  window.addEventListener('pagehide',()=>{
+    // localStorageへの安全バックアップは各保存時に同期的に作成済み。
+    // 送信待ちタイマーはここで取り消さず、次回起動時の再送に備える。
+  });
   function applyRemote(data){
     applyingRemote = true;
     try {
@@ -780,6 +783,12 @@ document.getElementById('homeScreen').style.display='block';
         if(!snapshot.exists || !ready) return;
         const cloudData = snapshot.data().data || {};
         const cloudSig = signature(cloudData);
+        if(localStorage.getItem(pendingKey)==='1'){
+          // 端末側に未送信の変更がある間は、古いクラウド内容で上書きしない。
+          status('⚠ 端末内の未同期データを保護中');
+          scheduleWrite();
+          return;
+        }
         if(cloudSig !== signature(snapshotLocal())){
           // スコア入力中のページ再読み込みは入力画面を失わせるため行わない。
           // クラウドデータは端末内へ反映し、現在の画面・入力中の状態は維持する。
@@ -814,18 +823,41 @@ document.getElementById('homeScreen').style.display='block';
     return;
   }
 
+  // 端末内に独立した自動バックアップを残す（クラウド未接続でも有効）
+  const localBackupKey = 'ts_local_backup_v1';
   const originalSetItem = Storage.prototype.setItem;
+  const originalRemoveItem = Storage.prototype.removeItem;
+  const originalGetItem = Storage.prototype.getItem;
+  function writeLocalSafetyBackup(){
+    try {
+      const data = {};
+      syncKeys.forEach(key => {
+        const value = originalGetItem.call(localStorage, key);
+        if(value !== null) data[key] = value;
+      });
+      const backup = JSON.stringify({version:1, savedAt:new Date().toISOString(), origin:location.origin, data});
+      originalSetItem.call(localStorage, localBackupKey, backup);
+    } catch(error) {
+      console.error('端末内バックアップの更新に失敗しました:', error);
+      const hint=document.getElementById('autoSaveHint');
+      if(hint) hint.textContent='⚠ 端末内バックアップ失敗';
+    }
+  }
+  // 起動時点の既存データも保護しておく
+  writeLocalSafetyBackup();
+
   Storage.prototype.setItem = function(key,value){
     originalSetItem.call(this,key,value);
     if(syncKeys.includes(key)){
+      writeLocalSafetyBackup();
       if(!applyingRemote) originalSetItem.call(this,pendingKey,'1');
       scheduleWrite();
     }
   };
-  const originalRemoveItem = Storage.prototype.removeItem;
   Storage.prototype.removeItem = function(key){
     originalRemoveItem.call(this,key);
     if(syncKeys.includes(key)){
+      writeLocalSafetyBackup();
       if(!applyingRemote) originalSetItem.call(this,pendingKey,'1');
       scheduleWrite();
     }
@@ -917,6 +949,73 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+</script>
+
+
+<!-- TENNIS BOOK: independent local backup + manual export/import -->
+<style>
+#tbBackupPanel{margin:10px 8px;padding:10px;border:1px solid #74c69d;border-radius:9px;background:#f5fff8;color:#173b2b;font-size:12px}
+#tbBackupPanel button{border:0;border-radius:6px;padding:8px 10px;margin:4px 4px 0 0;color:#fff;background:#245b45;font-weight:600;cursor:pointer}
+#tbBackupPanel button.secondary{background:#34516b}
+#tbBackupStatus{display:block;margin-top:6px;color:#315b48}
+</style>
+<div id="tbBackupPanel">
+  <strong>🛡️ データバックアップ</strong>
+  <div>端末内に自動バックアップし、必要なときはファイルとして保存できます。</div>
+  <button type="button" id="tbExportBackup">バックアップをダウンロード</button>
+  <button type="button" class="secondary" id="tbImportBackup">バックアップから復元</button>
+  <input type="file" id="tbBackupFile" accept=".json,application/json" hidden>
+  <small id="tbBackupStatus" role="status">端末内バックアップを準備しています…</small>
+</div>
+<script>
+(function(){
+ 'use strict';
+ const KEYS=['ts_auto','ts_records','ts_players','ts_match_type'];
+ const DB_NAME='tennisBookSafetyBackup', STORE='snapshots', DB_VERSION=1;
+ const statusEl=document.getElementById('tbBackupStatus');
+ let dbPromise;
+ function openDB(){
+  if(!('indexedDB' in window)) return Promise.reject(new Error('このブラウザは端末内バックアップに対応していません'));
+  if(!dbPromise) dbPromise=new Promise((resolve,reject)=>{
+   const req=indexedDB.open(DB_NAME,DB_VERSION);
+   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:'id'});};
+   req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error||new Error('DBを開けません'));
+  });
+  return dbPromise;
+ }
+ function snapshot(){const data={};KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)data[k]=v;});return {format:'TENNIS_BOOK_BACKUP',version:1,savedAt:new Date().toISOString(),origin:location.origin,data};}
+ async function saveAuto(){
+  try{const db=await openDB();const item=snapshot();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({id:'latest',...item});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});statusEl.textContent='✓ 端末内の自動バックアップ済み（'+new Date(item.savedAt).toLocaleString('ja-JP')+'）';}
+  catch(e){statusEl.textContent='⚠ 自動バックアップできません：'+e.message;console.error(e);}
+ }
+ let timer;function scheduleAuto(){clearTimeout(timer);timer=setTimeout(saveAuto,350);}
+ // 最新版の保存処理を残したまま、その成功後に独立バックアップを更新する。
+ const nativeSet=Storage.prototype.setItem, nativeRemove=Storage.prototype.removeItem, nativeClear=Storage.prototype.clear;
+ Storage.prototype.setItem=function(k,v){const r=nativeSet.call(this,k,v);if(this===localStorage&&KEYS.includes(String(k)))scheduleAuto();return r;};
+ Storage.prototype.removeItem=function(k){const r=nativeRemove.call(this,k);if(this===localStorage&&KEYS.includes(String(k)))scheduleAuto();return r;};
+ Storage.prototype.clear=function(){const r=nativeClear.call(this);if(this===localStorage)scheduleAuto();return r;};
+ saveAuto();
+ document.getElementById('tbExportBackup').addEventListener('click',()=>{
+  try{const item=snapshot();const blob=new Blob([JSON.stringify(item,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='TENNIS_BOOK_backup_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);statusEl.textContent='✓ バックアップファイルをダウンロードしました。別の場所にも保管してください。';}
+  catch(e){statusEl.textContent='⚠ ダウンロードに失敗しました：'+e.message;}
+ });
+ const fileInput=document.getElementById('tbBackupFile');
+ document.getElementById('tbImportBackup').addEventListener('click',()=>fileInput.click());
+ fileInput.addEventListener('change',async()=>{
+  const file=fileInput.files&&fileInput.files[0];if(!file)return;
+  try{
+   const parsed=JSON.parse(await file.text());
+   if(!parsed||parsed.format!=='TENNIS_BOOK_BACKUP'||parsed.version!==1||!parsed.data||typeof parsed.data!=='object')throw new Error('テニスブックのバックアップ形式ではありません');
+   if(!confirm('現在の端末データを、選択したバックアップの内容に置き換えます。先に現在のデータをバックアップしましたか？'))return;
+   KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(parsed.data,k)&&typeof parsed.data[k]==='string')localStorage.setItem(k,parsed.data[k]);else localStorage.removeItem(k);});
+   // インポートしたデータをクラウドへ送る際、古いクラウド内容で上書きされないよう未同期フラグを立てる。
+   localStorage.setItem('ts_pending_cloud_upload','1');
+   statusEl.textContent='✓ 復元しました。画面を再読み込みします…';
+   setTimeout(()=>location.reload(),500);
+  }catch(e){alert('復元できませんでした：'+e.message);statusEl.textContent='⚠ 復元に失敗しました。現在のデータは変更していません。';}
+  finally{fileInput.value='';}
+ });
+})();
 </script>
 
 </body>
