@@ -102,6 +102,14 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 @media(max-width:520px){.setup-grid{grid-template-columns:1fr}.setup-screen{padding:8px}.setup-card{padding:12px}}
 
 </style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1b4332">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TENNIS BOOK">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
 </head>
 <body>
 <div id="homeScreen" class="setup-screen">
@@ -898,5 +906,18 @@ function toggleMemoVoice(){
   try{memoRecognition.start()}catch(e){status.textContent='音声入力を開始できませんでした。もう一度お試しください。';}
 }
 </script>
+
+
+<script>
+/* TENNIS BOOK PWA: register only; do not intercept Firebase requests. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (error) {
+      console.error('PWA service worker registration failed:', error);
+    });
+  });
+}
+</script>
+
 </body>
 </html>
