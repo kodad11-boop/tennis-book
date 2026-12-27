@@ -300,7 +300,27 @@ function tgHnd(i){if(i==0)st.h0=st.h0=='右'?'左':'右';else if(i==1)st.h1=st.h
 function vwSet(s){st.vwS=s;dw()}
 function setMd(m){st.md=m;if(m==1&&(st.sv==1||st.sv==3))sv(st.sv==1?0:2);else dw()}
 function setAd(a){st.na=a;dw()}
-function setRl(r){st.rl=r;if((r==4||r==5)&&st.s0==1&&st.s1==1&&st.g0==0&&st.g1==0)st.tb=10;else if(r!=4&&r!=5&&st.tb==10)st.tb=0;dw()}
+function setRl(r){
+  const previousRule=Number(st.rl||0);
+  st.rl=Number(r);
+  const hasRecordedPoints=(st.rw||[]).some(g=>g.ls&&g.ls.length>0);
+  const hasRecordedSet=(st.setSc||[]).length>0;
+
+  // 1セット形式ではセットタブがないため、表示対象を必ず第1セットにする。
+  // 3セット形式へ切り替えた場合も、1セット形式で記録した内容を第1セットに置く。
+  if(st.rl===0){
+    (st.rw||[]).forEach(g=>{g.s=0;});
+    st.vwS=0;
+  }else if(st.rl>=3 && previousRule<3 && (hasRecordedPoints||hasRecordedSet)){
+    (st.rw||[]).forEach(g=>{g.s=0;});
+    st.vwS=0;
+    st.fin=-1;
+  }
+
+  if((st.rl==4||st.rl==5)&&st.s0==1&&st.s1==1&&st.g0==0&&st.g1==0)st.tb=10;
+  else if(st.rl!=4&&st.rl!=5&&st.tb==10)st.tb=0;
+  dw();
+}
 function sv(i){st.sv=i;let r=st.rw[st.rw.length-1];if(r&&!r.ls.length){r.u=i<2;r.i=i}dw()}
 function tg(g,v,e){let id=g=='c'?'cg':(g=='s'?'sg':'mg');let b=document.getElementById(id).getElementsByClassName('ch');for(let c of b)c.classList.remove('on');if(g=='c'){sc=sc==v?'':v;if(sc)e.classList.add('on')}else if(g=='s'){ss=ss==v?'':v;if(ss)e.classList.add('on')}else{sm=sm==v?'':v;if(sm)e.classList.add('on')}}
 function cl(){sc='';ss='';sm='';for(let c of document.getElementsByClassName('ch'))c.classList.remove('on')}
