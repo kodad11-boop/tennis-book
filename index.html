@@ -241,7 +241,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 <div class="g5"><div class="ch" onclick="tg('s','D→D',this)">D→D</div><div class="ch" onclick="tg('s','L',this)">L</div></div>
 </div>
 <div class="lb">③ ミス・戦術メモ</div>
-<div class="g5" id="mg"><div class="ch" onclick="tg('m','早打ち',this)">早打ち</div><div class="ch" onclick="tg('m','前に',this)">前に</div><div class="ch" onclick="tg('m','V叩く',this)">V叩く</div><div class="ch" onclick="tg('m','周込',this)">周込</div><div class="ch" onclick="tg('m','強打',this)">強打</div><div class="ch" onclick="tg('m','ドロップ？',this)">ドロップ？</div><div class="ch" onclick="tg('m','中途半端',this)">中途半端</div><div class="ch" onclick="tg('m','迷う',this)">迷う</div><div class="ch" onclick="tg('m','クロス？',this)">クロス？</div><div class="ch" onclick="tg('m','Pされ',this)">Pされ</div><div class="ch" onclick="tg('m','待ちすぎ',this)">待ちすぎ</div><div class="ch" onclick="tg('m','狙いすぎ',this)">狙いすぎ</div><div class="ch" onclick="tg('m','連係',this)">連係</div><div class="ch" onclick="tg('m','見逃し',this)">見逃し</div><div class="ch" onclick="tg('m','スライス',this)">スライス</div><div class="ch" onclick="tg('m','相手MJ',this)">相手MJ</div><div class="ch" onclick="tg('m','体の向き',this)">体の向き</div><div class="ch" onclick="tg('m','フォアオーバー',this)">フォアオーバー</div><div class="ch" onclick="tg('m','フラットスイング？',this)">フラットスイング？</div></div>
+<div class="g5" id="mg"><div class="ch" onclick="tg('m','早打ち',this)">早打ち</div><div class="ch" onclick="tg('m','前に',this)">前に</div><div class="ch" onclick="tg('m','V叩く',this)">V叩く</div><div class="ch" onclick="tg('m','周込',this)">周込</div><div class="ch" onclick="tg('m','強打',this)">強打</div><div class="ch" onclick="tg('m','ドロップ？',this)">ドロップ？</div><div class="ch" onclick="tg('m','中途半端',this)">中途半端</div><div class="ch" onclick="tg('m','迷う',this)">迷う</div><div class="ch" onclick="tg('m','クロス？',this)">クロス？</div><div class="ch" onclick="tg('m','Pされ',this)">Pされ</div><div class="ch" onclick="tg('m','待ちすぎ',this)">待ちすぎ</div><div class="ch" onclick="tg('m','狙いすぎ',this)">狙いすぎ</div><div class="ch" onclick="tg('m','連携',this)">連携</div><div class="ch" onclick="tg('m','見逃し',this)">見逃し</div><div class="ch" onclick="tg('m','スライス',this)">スライス</div><div class="ch" onclick="tg('m','相手MJ',this)">相手MJ</div><div class="ch" onclick="tg('m','体の向き',this)">体の向き</div><div class="ch" onclick="tg('m','フォアオーバー',this)">フォアオーバー</div><div class="ch" onclick="tg('m','フラットスイング？',this)">フラットスイング？</div></div>
 </div>
 <div>
 <div class="wb"><button class="bw" style="background:#e63946" onclick="rc(0)">〇 味方PT</button><button class="bw" style="background:#457b9d" onclick="rc(1)">● 相手PT</button></div>
@@ -269,7 +269,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 </div>
 <script>
 let replaying=false, editingPoint=null, scoreCorrectionMode=false, postMatchMode=false, postSetIndex=0, postGameNo=1;
-let st={md:0,na:0,rl:0,s0:0,s1:0,g0:0,g1:0,p0:0,p1:0,sv:0,tb:0,d0:0,d1:0,r0:0,r1:0,rw:[],fin:-1,curS:0,vwS:0,h0:'右',h1:'右',h2:'右',h3:'右',wth:0,wnd:0,setSc:[]},hs=[],sc='',ss='',sm='',curTab=0,srvSel=-1,sideSel=0,analysisTeam=0;
+let st={md:0,na:0,rl:0,s0:0,s1:0,g0:0,g1:0,p0:0,p1:0,sv:0,tb:0,d0:0,d1:0,r0:0,r1:0,rw:[],fin:-1,curS:0,vwS:0,h0:'右',h1:'右',h2:'右',h3:'右',wth:0,wnd:0,setSc:[]},hs=[],sc='',ss='',sm='',vFinisher=0,vTapTimer=null,vTapStamp=0,vTapValue='',curTab=0,srvSel=-1,sideSel=0,analysisTeam=0;
 document.getElementById('mDate').value=new Date().toLocaleDateString();
 document.getElementById('mMemo').addEventListener('input',autoSaveRecord);
 function ir(){if(!st.rw.length)st.rw.push({s:st.curS,l:'0-0',u:st.sv<2,i:st.sv,w:-1,ls:[],df:0,gm:''})}
@@ -323,8 +323,37 @@ function setRl(r){
   dw();
 }
 function sv(i){st.sv=i;let r=st.rw[st.rw.length-1];if(r&&!r.ls.length){r.u=i<2;r.i=i}dw()}
-function tg(g,v,e){let id=g=='c'?'cg':(g=='s'?'sg':'mg');let b=document.getElementById(id).getElementsByClassName('ch');for(let c of b)c.classList.remove('on');if(g=='c'){sc=sc==v?'':v;if(sc)e.classList.add('on')}else if(g=='s'){ss=ss==v?'':v;if(ss)e.classList.add('on')}else{sm=sm==v?'':v;if(sm)e.classList.add('on')}}
-function cl(){sc='';ss='';sm='';for(let c of document.getElementsByClassName('ch'))c.classList.remove('on')}
+function tg(g,v,e){
+  if(g==='s'&&st.md===0){
+    const now=Date.now();
+    if(vTapTimer&&vTapValue===v&&now-vTapStamp<450){
+      clearTimeout(vTapTimer);vTapTimer=null;vTapStamp=0;vTapValue='';
+      ss=v;vFinisher=1;
+      const b=document.getElementById('sg').getElementsByClassName('ch');
+      for(let c of b){c.classList.remove('on');c.style.background='';c.style.color='';c.style.borderColor='';c.title='';}
+      e.classList.add('on');e.style.background='#111';e.style.color='#fff';e.style.borderColor='#000';
+      e.title='下の選手が決めた';
+      return;
+    }
+    if(vTapTimer)clearTimeout(vTapTimer);
+    vTapStamp=now;vTapValue=v;vFinisher=0;ss=v;
+    const b=document.getElementById('sg').getElementsByClassName('ch');
+    for(let c of b){c.classList.remove('on');c.style.background='';c.style.color='';c.style.borderColor='';c.title='';}
+    e.classList.add('on');e.title='上の選手が決めた';
+    vTapTimer=setTimeout(()=>{vTapTimer=null;vTapStamp=0;vTapValue='';},450);
+    return;
+  }
+  let id=g=='c'?'cg':(g=='s'?'sg':'mg');let b=document.getElementById(id).getElementsByClassName('ch');
+  for(let c of b){c.classList.remove('on');}
+  if(g=='c'){sc=sc==v?'':v;if(sc)e.classList.add('on')}
+  else if(g=='s'){ss=ss==v?'':v;vFinisher=0;if(vTapTimer){clearTimeout(vTapTimer);vTapTimer=null;}vTapStamp=0;vTapValue='';if(ss)e.classList.add('on')}
+  else{sm=sm==v?'':v;if(sm)e.classList.add('on')}
+}
+function cl(){
+  if(vTapTimer){clearTimeout(vTapTimer);vTapTimer=null;}vTapStamp=0;vTapValue='';
+  sc='';ss='';sm='';vFinisher=0;
+  for(let c of document.getElementsByClassName('ch')){c.classList.remove('on');c.style.background='';c.style.color='';c.style.borderColor='';c.title='';}
+}
 function renderPostMatchPanel(){
   const panel=document.getElementById('postMatchPanel');if(!panel)return;
   if(st.fin<0){panel.style.display='none';postMatchMode=false;return;}
@@ -379,14 +408,14 @@ function recordPostMatchPoint(w){
   }
   game.postP0=p0;game.postP1=p1;
   if(winner!==null)game.postGameWinner=winner;
-  const item={t:sc,w:w,m:sm,b:ss,sv:st.sv,ad:(p0===4||p1===4),deuce:(p0===3&&p1===3),postMatch:true};
+  const item={t:sc,w:w,m:sm,b:ss,sv:st.sv,ad:(p0===4||p1===4),deuce:(p0===3&&p1===3),postMatch:true,vf:(st.md===0&&ss)?vFinisher:null};
   game.ls.push(item);
   if(ss==='WF')game.df=(game.df||0)+1;
   if(ss==='Rミス'){if(st.sv<2)st.r1++;else st.r0++;}
   st.vwS=setIndex;
   cl();dw();
 }
-function rc(w){if(postMatchMode){recordPostMatchPoint(w);return;}if(st.fin>=0)return;ir();if(!replaying)hs.push(JSON.parse(JSON.stringify(st)));let u=st.sv<2;let cur=st.rw[st.rw.length-1];if(!cur)return;let isAdSide=((st.p0+st.p1)%2==1);if(ss=='WF'){u?st.d0++:st.d1++;cur.df=(cur.df||0)+1}if(ss=='Rミス'){u?st.r1++:st.r0++}let item={t:sc,w:w,m:sm,b:ss,sv:st.sv,ad:isAdSide,deuce:false};cur.ls.push(item);if(st.tb>0){w?st.p1++:st.p0++;if((st.p0+st.p1)%2)rt();let tgP=st.tb==10?10:7;if(st.p0>=tgP&&st.p0-st.p1>=2)fn(0);else if(st.p1>=tgP&&st.p1-st.p0>=2)fn(1)}else{if(!w){if(st.p0<3)st.p0++;else if(st.p0==3){if(st.p1<3||st.na==1)fn(0);else if(st.p1==3)st.p0=4;else st.p1=3}else fn(0)}else{if(st.p1<3)st.p1++;else if(st.p1==3){if(st.p0<3||st.na==1)fn(1);else if(st.p0==3)st.p1=4;else st.p0=3}else fn(1)}if(st.p0==3&&st.p1==3)item.deuce=true}cl();if(!replaying)dw()}
+function rc(w){if(postMatchMode){recordPostMatchPoint(w);return;}if(st.fin>=0)return;ir();if(!replaying)hs.push(JSON.parse(JSON.stringify(st)));let u=st.sv<2;let cur=st.rw[st.rw.length-1];if(!cur)return;let isAdSide=((st.p0+st.p1)%2==1);if(ss=='WF'){u?st.d0++:st.d1++;cur.df=(cur.df||0)+1}if(ss=='Rミス'){u?st.r1++:st.r0++}let item={t:sc,w:w,m:sm,b:ss,sv:st.sv,ad:isAdSide,deuce:false,vf:(st.md===0&&ss)?vFinisher:null};cur.ls.push(item);if(st.tb>0){w?st.p1++:st.p0++;if((st.p0+st.p1)%2)rt();let tgP=st.tb==10?10:7;if(st.p0>=tgP&&st.p0-st.p1>=2)fn(0);else if(st.p1>=tgP&&st.p1-st.p0>=2)fn(1)}else{if(!w){if(st.p0<3)st.p0++;else if(st.p0==3){if(st.p1<3||st.na==1)fn(0);else if(st.p1==3)st.p0=4;else st.p1=3}else fn(0)}else{if(st.p1<3)st.p1++;else if(st.p1==3){if(st.p0<3||st.na==1)fn(1);else if(st.p0==3)st.p1=4;else st.p0=3}else fn(1)}if(st.p0==3&&st.p1==3)item.deuce=true}cl();if(!replaying)dw()}
 function rt(){if(st.md==1)st.sv=st.sv<2?2:0;else st.sv=st.sv==0?2:st.sv==2?1:st.sv==1?3:0}
 function fn(w){let r=st.rw[st.rw.length-1];r.w=w;let tbSc=st.tb>0?'('+Math.min(st.p0,st.p1)+')':'';st.p0=0;st.p1=0;w?st.g1++:st.g0++;r.l=st.g0+'-'+st.g1;rt();let winG=st.rl==2?8:(st.rl==5?4:6);let needS=st.rl>=3?2:1;let setWon=false;if(st.tb>0){st.tb=0;w?st.s1++:st.s0++;st.setSc.push(st.g0+'-'+st.g1+tbSc);st.g0=0;st.g1=0;setWon=true}else if(st.rl==1){if(st.g0>=6||st.g1>=6){w?st.s1++:st.s0++;st.setSc.push(st.g0+'-'+st.g1);st.g0=0;st.g1=0;setWon=true}}else if(st.g0==winG&&st.g1==winG){st.tb=7}else if((st.g0>=winG&&st.g0-st.g1>=2)||(st.g1>=winG&&st.g1-st.g0>=2)){w?st.s1++:st.s0++;st.setSc.push(st.g0+'-'+st.g1);st.g0=0;st.g1=0;setWon=true}if(st.s0>=needS){st.fin=0}else if(st.s1>=needS){st.fin=1}else{if(setWon){st.curS++;st.vwS=st.curS}if((st.rl==4||st.rl==5)&&st.s0==1&&st.s1==1&&st.g0==0&&st.g1==0)st.tb=10;st.rw.push({s:st.curS,l:st.g0+'-'+st.g1,u:st.sv<2,i:st.sv,w:-1,ls:[],df:0,gm:''})}}
 function ud(){if(hs.length){st=hs.pop();cl();dw()}}
@@ -900,7 +929,7 @@ document.getElementById('homeScreen').style.display='block';
   </div>
  </div>
 </div>
-<div id="pointEditModal" style="display:none;position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:14px;overflow:auto"><div style="background:#fdfbf7;color:#1d3557;border-radius:10px;padding:16px;max-width:420px;width:100%;max-height:94vh;overflow:auto"><div style="font-size:17px;font-weight:bold;margin-bottom:10px">ポイント内容の変更</div><label style="display:block;font-size:12px;margin:8px 0 4px">ポイントの勝敗</label><select id="editWinner" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:5px"><option value="0">〇 味方のポイント</option><option value="1">● 相手のポイント</option></select><label style="display:block;font-size:12px;margin:8px 0 4px">サーブコース</label><select id="editServe" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:5px"><option value="">未入力</option><option>W</option><option>B</option><option>C</option><option>2W</option><option>2B</option><option>2C</option></select><label style="display:block;font-size:12px;margin:8px 0 4px">決め球・結果</label><select id="editResult" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:5px"><option value="">未入力</option><option>A</option><option>WF</option><option>Rミス</option><option>R</option><option>RS</option><option>RP</option><option>R→SM</option><option>R→V</option><option>R→３</option><option>Rスト</option><option>3</option><option>3スト</option><option>3P</option><option>S&amp;V</option><option>SM</option><option>DV</option><option>ストレート</option><option>クロス</option><option>P</option><option>P→V</option><option>ドロップ</option><option>ロブ</option><option>AP</option><option>V</option><option>V→V</option><option>BS</option><option>スライス</option><option>D→D</option><option>L</option></select><label style="display:block;font-size:12px;margin:8px 0 4px">ミス・戦術メモ</label><select id="editMemo" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:5px"><option value="">未入力</option><option>早打ち</option><option>前に</option><option>V叩く</option><option>周込</option><option>強打</option><option>ドロップ？</option><option>中途半端</option><option>迷う</option><option>クロス？</option><option>Pされ</option><option>待ちすぎ</option><option>狙いすぎ</option><option>連係</option><option>見逃し</option><option>スライス</option><option>相手MJ</option><option>体の向き</option><option>フォアオーバー</option><option>フラットスイング？</option></select><div style="display:flex;gap:8px;margin-top:14px"><button onclick="savePointEdit()" style="flex:1;padding:11px;background:#2d6a4f;color:white;border:0;border-radius:6px;font-weight:bold">変更を保存</button><button onclick="closePointEditor()" style="flex:1;padding:11px;background:#adb5bd;color:#212529;border:0;border-radius:6px">キャンセル</button></div><div style="font-size:10px;color:#6c757d;margin-top:8px">勝敗を変更すると、そのポイント以降のゲーム・セットスコアと分析を再計算します。</div></div></div>
+<div id="pointEditModal" style="display:none;position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:14px;overflow:auto"><div style="background:#fdfbf7;color:#1d3557;border-radius:10px;padding:16px;max-width:420px;width:100%;max-height:94vh;overflow:auto"><div style="font-size:17px;font-weight:bold;margin-bottom:10px">ポイント内容の変更</div><label style="display:block;font-size:12px;margin:8px 0 4px">ポイントの勝敗</label><select id="editWinner" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:5px"><option value="0">〇 味方のポイント</option><option value="1">● 相手のポイント</option></select><label style="display:block;font-size:12px;margin:8px 0 4px">サーブコース</label><select id="editServe" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:5px"><option value="">未入力</option><option>W</option><option>B</option><option>C</option><option>2W</option><option>2B</option><option>2C</option></select><label style="display:block;font-size:12px;margin:8px 0 4px">決め球・結果</label><select id="editResult" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:5px"><option value="">未入力</option><option>A</option><option>WF</option><option>Rミス</option><option>R</option><option>RS</option><option>RP</option><option>R→SM</option><option>R→V</option><option>R→３</option><option>Rスト</option><option>3</option><option>3スト</option><option>3P</option><option>S&amp;V</option><option>SM</option><option>DV</option><option>ストレート</option><option>クロス</option><option>P</option><option>P→V</option><option>ドロップ</option><option>ロブ</option><option>AP</option><option>V</option><option>V→V</option><option>BS</option><option>スライス</option><option>D→D</option><option>L</option></select><label style="display:block;font-size:12px;margin:8px 0 4px">ミス・戦術メモ</label><select id="editMemo" style="width:100%;padding:10px;border:1px solid #adb5bd;border-radius:5px"><option value="">未入力</option><option>早打ち</option><option>前に</option><option>V叩く</option><option>周込</option><option>強打</option><option>ドロップ？</option><option>中途半端</option><option>迷う</option><option>クロス？</option><option>Pされ</option><option>待ちすぎ</option><option>狙いすぎ</option><option>連携</option><option>見逃し</option><option>スライス</option><option>相手MJ</option><option>体の向き</option><option>フォアオーバー</option><option>フラットスイング？</option></select><div style="display:flex;gap:8px;margin-top:14px"><button onclick="savePointEdit()" style="flex:1;padding:11px;background:#2d6a4f;color:white;border:0;border-radius:6px;font-weight:bold">変更を保存</button><button onclick="closePointEditor()" style="flex:1;padding:11px;background:#adb5bd;color:#212529;border:0;border-radius:6px">キャンセル</button></div><div style="font-size:10px;color:#6c757d;margin-top:8px">勝敗を変更すると、そのポイント以降のゲーム・セットスコアと分析を再計算します。</div></div></div>
 
 <!-- Firebase login and sync -->
 <div id="cloudLogin" style="position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;font-family:sans-serif">
