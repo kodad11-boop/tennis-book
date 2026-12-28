@@ -246,6 +246,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 <div>
 <div class="wb"><button class="bw" style="background:#e63946" onclick="rc(0)">〇 味方PT</button><button class="bw" style="background:#457b9d" onclick="rc(1)">● 相手PT</button></div>
 <div class="wb" style="margin-top:4px"><button class="bw" style="background:#2d6a4f;font-size:10px;padding:6px" onclick="ud()">↩ 戻す</button><span id="autoSaveHint" style="font-size:10px;color:#2d6a4f;padding:6px 4px">✓ 自動保存</span><button class="bw" style="background:#555;font-size:10px;padding:6px" onclick="rs()">🔄 リセット</button></div>
+<div id="postMatchPanel" style="display:none;margin-top:6px;padding:8px;border:1px solid #d6a84b;border-radius:6px;background:#fff8e6;color:#333;font-size:11px"></div>
 </div>
 </div>
 </div>
@@ -267,7 +268,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 <div id="memoBody"></div>
 </div>
 <script>
-let replaying=false, editingPoint=null, scoreCorrectionMode=false;
+let replaying=false, editingPoint=null, scoreCorrectionMode=false, postMatchMode=false, postSetIndex=0, postGameNo=1;
 let st={md:0,na:0,rl:0,s0:0,s1:0,g0:0,g1:0,p0:0,p1:0,sv:0,tb:0,d0:0,d1:0,r0:0,r1:0,rw:[],fin:-1,curS:0,vwS:0,h0:'右',h1:'右',h2:'右',h3:'右',wth:0,wnd:0,setSc:[]},hs=[],sc='',ss='',sm='',curTab=0,srvSel=-1,sideSel=0,analysisTeam=0;
 document.getElementById('mDate').value=new Date().toLocaleDateString();
 document.getElementById('mMemo').addEventListener('input',autoSaveRecord);
@@ -324,7 +325,68 @@ function setRl(r){
 function sv(i){st.sv=i;let r=st.rw[st.rw.length-1];if(r&&!r.ls.length){r.u=i<2;r.i=i}dw()}
 function tg(g,v,e){let id=g=='c'?'cg':(g=='s'?'sg':'mg');let b=document.getElementById(id).getElementsByClassName('ch');for(let c of b)c.classList.remove('on');if(g=='c'){sc=sc==v?'':v;if(sc)e.classList.add('on')}else if(g=='s'){ss=ss==v?'':v;if(ss)e.classList.add('on')}else{sm=sm==v?'':v;if(sm)e.classList.add('on')}}
 function cl(){sc='';ss='';sm='';for(let c of document.getElementsByClassName('ch'))c.classList.remove('on')}
-function rc(w){if(st.fin>=0)return;ir();if(!replaying)hs.push(JSON.parse(JSON.stringify(st)));let u=st.sv<2;let cur=st.rw[st.rw.length-1];let isAdSide=((st.p0+st.p1)%2==1);if(ss=='WF'){u?st.d0++:st.d1++;cur.df=(cur.df||0)+1}if(ss=='Rミス'){u?st.r1++:st.r0++}let item={t:sc,w:w,m:sm,b:ss,sv:st.sv,ad:isAdSide,deuce:false};cur.ls.push(item);if(st.tb>0){w?st.p1++:st.p0++;if((st.p0+st.p1)%2)rt();let tgP=st.tb==10?10:7;if(st.p0>=tgP&&st.p0-st.p1>=2)fn(0);else if(st.p1>=tgP&&st.p1-st.p0>=2)fn(1)}else{if(!w){if(st.p0<3)st.p0++;else if(st.p0==3){if(st.p1<3||st.na==1)fn(0);else if(st.p1==3)st.p0=4;else st.p1=3}else fn(0)}else{if(st.p1<3)st.p1++;else if(st.p1==3){if(st.p0<3||st.na==1)fn(1);else if(st.p0==3)st.p1=4;else st.p0=3}else fn(1)}if(st.p0==3&&st.p1==3)item.deuce=true}cl();if(!replaying)dw()}
+function renderPostMatchPanel(){
+  const panel=document.getElementById('postMatchPanel');if(!panel)return;
+  if(st.fin<0){panel.style.display='none';postMatchMode=false;return;}
+  panel.style.display='block';
+  const sets=(st.setSc||[]).length?st.setSc:['試合結果未登録'];
+  const options=sets.map((v,i)=>`<option value="${i}" ${i===postSetIndex?'selected':''}>${i+1}セット目（${v}）</option>`).join('');
+  const game=postMatchCurrentGame();
+  const p0=game?Number(game.postP0)||0:0,p1=game?Number(game.postP1)||0:0;
+  const scoreText=game&&game.postGameWinner!==undefined
+    ?`ゲーム終了：${game.postGameWinner===0?'味方':'相手'}のポイント`
+    :`ポイント：味方 ${pl(p0)} ― ${pl(p1)} 相手`;
+  panel.innerHTML=`<div style="font-weight:bold;margin-bottom:5px">🏁 試合終了後のポイント記録</div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <button type="button" onclick="togglePostMatchMode()" style="border:0;border-radius:4px;padding:6px 9px;background:${postMatchMode?'#b7791f':'#2d6a4f'};color:#fff;font-weight:bold">${postMatchMode?'追加記録モード ON':'終了後のポイント入力'}</button>
+      <label>セット <select onchange="changePostSet(this.value)" style="padding:5px">${options}</select></label>
+      <label>ゲーム <input type="number" min="1" max="20" value="${postGameNo}" onchange="changePostGame(this.value)" style="width:48px;padding:5px"></label>
+      <strong style="padding:5px 8px;background:#fff;border:1px solid #d6a84b;border-radius:4px">${scoreText}</strong>
+      ${postMatchMode?'<span style="color:#8a5a00;font-weight:bold">追加記録中：確定済みの試合結果・ゲーム数は変更しません</span>':'<span>セットとゲームを選んでから開始してください</span>'}
+    </div>`;
+}
+function togglePostMatchMode(){
+  postMatchMode=!postMatchMode;
+  if(postMatchMode){postSetIndex=Math.max(0,Math.min(postSetIndex,(st.setSc||[]).length-1));st.vwS=postSetIndex;}
+  renderPostMatchPanel();dw();
+}
+function postMatchCurrentGame(){
+  return st.rw.find(g=>g.postMatchEntry&&g.s===postSetIndex&&g.postGameNo===postGameNo)||null;
+}
+function changePostSet(v){postSetIndex=Math.max(0,Number(v)||0);st.vwS=postSetIndex;dw();}
+function changePostGame(v){postGameNo=Math.max(1,Math.min(20,Number(v)||1));dw();}
+function recordPostMatchPoint(w){
+  if(!postMatchMode){alert('先に「終了後のポイント入力」を押してください。');return;}
+  const setIndex=postSetIndex;
+  let game=postMatchCurrentGame();
+  if(!game){
+    game={s:setIndex,l:'G'+postGameNo,u:st.sv<2,i:st.sv,w:-1,ls:[],df:0,gm:'',postMatchEntry:true,postGameNo:postGameNo,postP0:0,postP1:0};
+    st.rw.push(game);
+  }
+  if(game.postGameWinner!==undefined){alert('このゲームはポイント入力が完了しています。別のゲーム番号を選んでください。');return;}
+  let p0=Number(game.postP0)||0,p1=Number(game.postP1)||0,winner=null;
+  // 通常のテニスと同じ 0-15-30-40-Ad の進行。試合本体のスコア変数には触れない。
+  if(!w){
+    if(p0<3)p0++;
+    else if(p0===3){if(p1<3||st.na===1)winner=0;else if(p1===3)p0=4;else p1=3;}
+    else if(p0===4&&p1===3)winner=0;
+    else winner=0;
+  }else{
+    if(p1<3)p1++;
+    else if(p1===3){if(p0<3||st.na===1)winner=1;else if(p0===3)p1=4;else p0=3;}
+    else if(p1===4&&p0===3)winner=1;
+    else winner=1;
+  }
+  game.postP0=p0;game.postP1=p1;
+  if(winner!==null)game.postGameWinner=winner;
+  const item={t:sc,w:w,m:sm,b:ss,sv:st.sv,ad:(p0===4||p1===4),deuce:(p0===3&&p1===3),postMatch:true};
+  game.ls.push(item);
+  if(ss==='WF')game.df=(game.df||0)+1;
+  if(ss==='Rミス'){if(st.sv<2)st.r1++;else st.r0++;}
+  st.vwS=setIndex;
+  cl();dw();
+}
+function rc(w){if(postMatchMode){recordPostMatchPoint(w);return;}if(st.fin>=0)return;ir();if(!replaying)hs.push(JSON.parse(JSON.stringify(st)));let u=st.sv<2;let cur=st.rw[st.rw.length-1];if(!cur)return;let isAdSide=((st.p0+st.p1)%2==1);if(ss=='WF'){u?st.d0++:st.d1++;cur.df=(cur.df||0)+1}if(ss=='Rミス'){u?st.r1++:st.r0++}let item={t:sc,w:w,m:sm,b:ss,sv:st.sv,ad:isAdSide,deuce:false};cur.ls.push(item);if(st.tb>0){w?st.p1++:st.p0++;if((st.p0+st.p1)%2)rt();let tgP=st.tb==10?10:7;if(st.p0>=tgP&&st.p0-st.p1>=2)fn(0);else if(st.p1>=tgP&&st.p1-st.p0>=2)fn(1)}else{if(!w){if(st.p0<3)st.p0++;else if(st.p0==3){if(st.p1<3||st.na==1)fn(0);else if(st.p1==3)st.p0=4;else st.p1=3}else fn(0)}else{if(st.p1<3)st.p1++;else if(st.p1==3){if(st.p0<3||st.na==1)fn(1);else if(st.p0==3)st.p1=4;else st.p0=3}else fn(1)}if(st.p0==3&&st.p1==3)item.deuce=true}cl();if(!replaying)dw()}
 function rt(){if(st.md==1)st.sv=st.sv<2?2:0;else st.sv=st.sv==0?2:st.sv==2?1:st.sv==1?3:0}
 function fn(w){let r=st.rw[st.rw.length-1];r.w=w;let tbSc=st.tb>0?'('+Math.min(st.p0,st.p1)+')':'';st.p0=0;st.p1=0;w?st.g1++:st.g0++;r.l=st.g0+'-'+st.g1;rt();let winG=st.rl==2?8:(st.rl==5?4:6);let needS=st.rl>=3?2:1;let setWon=false;if(st.tb>0){st.tb=0;w?st.s1++:st.s0++;st.setSc.push(st.g0+'-'+st.g1+tbSc);st.g0=0;st.g1=0;setWon=true}else if(st.rl==1){if(st.g0>=6||st.g1>=6){w?st.s1++:st.s0++;st.setSc.push(st.g0+'-'+st.g1);st.g0=0;st.g1=0;setWon=true}}else if(st.g0==winG&&st.g1==winG){st.tb=7}else if((st.g0>=winG&&st.g0-st.g1>=2)||(st.g1>=winG&&st.g1-st.g0>=2)){w?st.s1++:st.s0++;st.setSc.push(st.g0+'-'+st.g1);st.g0=0;st.g1=0;setWon=true}if(st.s0>=needS){st.fin=0}else if(st.s1>=needS){st.fin=1}else{if(setWon){st.curS++;st.vwS=st.curS}if((st.rl==4||st.rl==5)&&st.s0==1&&st.s1==1&&st.g0==0&&st.g1==0)st.tb=10;st.rw.push({s:st.curS,l:st.g0+'-'+st.g1,u:st.sv<2,i:st.sv,w:-1,ls:[],df:0,gm:''})}}
 function ud(){if(hs.length){st=hs.pop();cl();dw()}}
@@ -420,7 +482,23 @@ function renderServe(){
   h+=section(`🎾 ${sideName}のリターンゲーム`,returnPts,false);
   document.getElementById('srvBody').innerHTML=h;
 }
-function getSheet(){let s=localStorage.getItem('ts_records');if(s)return JSON.parse(s);let init=[{dt:'2026',tt:'関東学生テニストーナメント大会',pl:'有明テニスの森',res:'川上 ◯ 6-1、6-1 × 篭田稜久（日本大学）',memo:'山田と上手く連携できた。いつも通り',st:null},{dt:'2026',tt:'関東学生テニストーナメント大会',pl:'有明テニスの森',res:'川上 ◯ 5-7、6-2、7-6(4) × 根門寿尚（中央大学）',memo:'2セット目は相手のボールに慣れたことが大きかった。',st:null},{dt:'2026',tt:'関東学生テニストーナメント大会',pl:'有明テニスの森',res:'川上・山田 × 7-5、6-4、10-8 ◯ 水野惺矢・杉本一樹（明治大学）',memo:'',st:null}];localStorage.setItem('ts_records',JSON.stringify(init));return init}
+function getSheet(){
+  const raw=localStorage.getItem('ts_records');
+  if(!raw){localStorage.setItem('ts_records','[]');return [];}
+  let records;
+  try{records=JSON.parse(raw);if(!Array.isArray(records))records=[];}
+  catch(e){console.error('戦績データを読み込めません',e);return [];}
+  // 以前の版が初期表示用に自動作成していたサンプル3件だけを除外する。
+  // 選手が入力した記録や、スコア情報(st)のある記録には触れない。
+  const demoResults=[
+    '川上 ◯ 6-1、6-1 × 篭田稜久（日本大学）',
+    '川上 ◯ 5-7、6-2、7-6(4) × 根門寿尚（中央大学）',
+    '川上・山田 × 7-5、6-4、10-8 ◯ 水野惺矢・杉本一樹（明治大学）'
+  ];
+  const cleaned=records.filter(r=>!(r&&r.st==null&&r.tt==='関東学生テニストーナメント大会'&&r.pl==='有明テニスの森'&&demoResults.includes(r.res)));
+  if(cleaned.length!==records.length)localStorage.setItem('ts_records',JSON.stringify(cleaned));
+  return cleaned;
+}
 let currentRecordIndex=null;
 // 再読み込み直後や過去データ閲覧中に、新規戦績を誤って作らないための制御
 let allowCreateRecord=false;
@@ -505,21 +583,87 @@ function parseResultSets(res){
   const m=String(res||'').match(/[0-9]+-[0-9]+(?:\([0-9]+\))?/g);
   return m||[];
 }
+function parseResultPlayers(res){
+  const text=String(res||'');
+  const scoreMatch=/[0-9]+-[0-9]+(?:\([0-9]+\))?/.exec(text);
+  if(!scoreMatch)return {left:'',right:'',leftAff:'',rightAff:''};
+  const first=scoreMatch.index;
+  const lastRe=/[0-9]+-[0-9]+(?:\([0-9]+\))?/g;
+  let last=scoreMatch; for(const m of text.matchAll(lastRe))last=m;
+  const clean=x=>String(x||'').replace(/[◯×]/g,' ').replace(/\s+/g,' ').trim();
+  let left=clean(text.slice(0,first));
+  let right=clean(text.slice(last.index+last[0].length));
+  const splitAff=x=>{const m=x.match(/^(.*?)\s*[（(]([^）)]+)[）)]\s*$/);return m?{name:m[1].trim(),aff:m[2].trim()}:{name:x.trim(),aff:''};};
+  const l=splitAff(left),r=splitAff(right);
+  return {left:l.name,right:r.name,leftAff:l.aff,rightAff:r.aff};
+}
 function loadRec(i){
+  postMatchMode=false;postSetIndex=0;postGameNo=1;
   let recs=getSheet(),r=recs[i];if(!r)return;
   clearTimeout(autoSaveTimer);currentRecordIndex=i;allowCreateRecord=false;suspendAutoSave=true;
-  if(r.st){st=JSON.parse(JSON.stringify(r.st));}
-  else{
-    const sets=parseResultSets(r.res);
+  if(r.st){
+    st=JSON.parse(JSON.stringify(r.st));
+    // セット結果だけ保存された試合は、終了フラグを解除して後からポイント入力を開始できるようにする。
+    // 実際のポイント履歴がある試合は、勝敗・履歴を一切変更しない。
+    const hasPointHistory=(st.rw||[]).some(g=>g.ls&&g.ls.length>0);
+    // 試合終了(fin>=0)なのに現在セットのゲーム数が残っている状態は、
+    // 過去の ts_auto が混入した不整合データとして扱う。
+    const finishedWithLiveGames=st.fin>=0&&(Number(st.g0)>0||Number(st.g1)>0);
+    if(!hasPointHistory||finishedWithLiveGames){
+      // セット結果と現在ゲーム数は残し、ポイント入力用の空ゲームを作る。
+      // 不整合な終了状態に古いポイント履歴が混ざっている場合は引き継がない。
+      const currentGames0=Math.max(0,Number(st.g0)||0);
+      const currentGames1=Math.max(0,Number(st.g1)||0);
+      st.fin=-1;
+      st.p0=0;st.p1=0;st.tb=0;
+      st.g0=currentGames0;st.g1=currentGames1;
+      const completedSets=(st.setSc||[]).length;
+      st.curS=st.rl>=3?Math.min(completedSets,2):0;
+      st.vwS=st.curS;
+      st.rw=[{s:st.curS,l:st.g0+'-'+st.g1,u:st.sv<2,i:st.sv,w:-1,ls:[],df:0,gm:''}];
+      ir();
+    }
+  }else{
+    let sets=parseResultSets(r.res);
+    const players=parseResultPlayers(r.res);
     const base=JSON.parse(localStorage.getItem('ts_auto')||'{}');
-    st={md:1,na:0,rl:0,s0:0,s1:0,g0:0,g1:0,p0:0,p1:0,sv:0,tb:0,d0:0,d1:0,r0:0,r1:0,rw:[],fin:-1,curS:0,vwS:0,h0:'右',h1:'右',h2:'右',h3:'右',wth:r.weather??0,wnd:r.wind??0,setSc:[],...base};
-    st.md=String(r.res||'').split(/[◯×]/)[0].includes('・')?0:1;st.rw=[];st.setSc=sets;st.g0=0;st.g1=0;st.p0=0;st.p1=0;st.fin=-1;st.curS=0;st.vwS=0;
-    const winnerFirst=String(r.res||'').indexOf('◯')<String(r.res||'').indexOf('×');
-    let setWins0=0,setWins1=0;sets.forEach(x=>{const mm=x.match(/^(\d+)-(\d+)/);if(mm){if(Number(mm[1])>Number(mm[2]))setWins0++;else if(Number(mm[2])>Number(mm[1]))setWins1++;}});st.s0=setWins0;st.s1=setWins1;st.curS=sets.length;st.vwS=Math.min(sets.length,2);
-    if(r.n0)document.getElementById('p0').value=r.n0;
-    if(r.n1)document.getElementById('p1').value=r.n1;
-    if(r.n2)document.getElementById('p2').value=r.n2;
-    if(r.n3)document.getElementById('p3').value=r.n3;
+    // 戦績欄の末尾が「1-0」など未終了セットなら、終了セット一覧から外し、
+    // 現在セットのゲーム数として扱う（例：6-4, 6-2, 1-0）。
+    let currentSetGames={g0:0,g1:0};
+    if(sets.length){
+      const last=sets[sets.length-1].match(/^(\d+)-(\d+)/);
+      if(last){
+        const a=Number(last[1]),b=Number(last[2]);
+        const rule=Number(base.rl)||3;
+        const target=rule===2?8:(rule===5?4:6);
+        const isCompleted=rule===0||rule===1 ? (a>=6||b>=6) :
+          ((a>=target&&a-b>=2)||(b>=target&&b-a>=2));
+        if(!isCompleted){currentSetGames={g0:a,g1:b};sets=sets.slice(0,-1);}
+      }
+    }
+    // 空行から開く場合は、前の試合のポイント・選手名・セット結果を引き継がず、
+    // 戦績欄に入力された結果を新しい試合の初期状態として使う。
+    // 前の試合の ts_auto 全体を展開すると、セット数・ポイント履歴・終了状態まで
+    // 新しい空行へ混入する。新しい試合には設定項目だけを引き継ぐ。
+    st={md:1,na:0,rl:Number(base.rl)||0,s0:0,s1:0,g0:0,g1:0,p0:0,p1:0,sv:0,tb:0,d0:0,d1:0,r0:0,r1:0,rw:[],fin:-1,curS:0,vwS:0,h0:base.h0||'右',h1:base.h1||'右',h2:base.h2||'右',h3:base.h3||'右',wth:r.weather??base.wth??0,wnd:r.wind??base.wnd??0,setSc:[]};
+    st.rw=[];st.setSc=sets;st.g0=currentSetGames.g0;st.g1=currentSetGames.g1;st.p0=0;st.p1=0;st.sv=0;st.tb=0;st.fin=-1;
+    st.d0=0;st.d1=0;st.r0=0;st.r1=0;
+    // 戦績シートから開いた試合にも、ポイント入力先となる現在ゲームを必ず用意する。
+    // これがないと rc() が rw の末尾を取得できず、ポイント入力が無反応になる。
+    st.rw=[{s:0,l:st.g0+'-'+st.g1,u:st.sv<2,i:st.sv,w:-1,ls:[],df:0,gm:''}];
+    st.md=(players.left.includes('・')||players.right.includes('・'))?0:1;
+    let setWins0=0,setWins1=0;
+    sets.forEach(x=>{const mm=x.match(/^(\d+)-(\d+)/);if(mm){if(Number(mm[1])>Number(mm[2]))setWins0++;else if(Number(mm[2])>Number(mm[1]))setWins1++;}});
+    st.s0=setWins0;st.s1=setWins1;st.curS=sets.length;st.vwS=Math.min(sets.length,2);
+    ['p0','p1','p2','p3'].forEach(id=>document.getElementById(id).value='');
+    const leftNames=players.left.split('・').map(x=>x.trim()).filter(Boolean);
+    const rightNames=players.right.split('・').map(x=>x.trim()).filter(Boolean);
+    if(leftNames[0])document.getElementById('p0').value=leftNames[0];
+    if(leftNames[1])document.getElementById('p1').value=leftNames[1];
+    if(rightNames[0])document.getElementById('p2').value=rightNames[0];
+    if(rightNames[1])document.getElementById('p3').value=rightNames[1];
+    if(players.leftAff)document.getElementById('aff0').value=players.leftAff;
+    if(players.rightAff)document.getElementById('aff2').value=players.rightAff;
   }
   document.getElementById('mDate').value=r.dt||'';
   document.getElementById('mTitle').value=r.tt||'';
@@ -610,7 +754,7 @@ function toggleGameMark(idx){
   game.marked=!game.marked;
   dw();
 }
-function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));autoSaveRecord();let wL=['☀️ 晴れ','⛅ くもり','🌧️ 雨'],wnL=['🍃 弱風','🌬️ 普通','🌪️ 強風'];document.getElementById('wthBtn').textContent=wL[st.wth||0];document.getElementById('wndBtn').textContent=wnL[st.wnd||0];let o2=pn(2)+(document.getElementById('aff2').value?'('+document.getElementById('aff2').value+')':'');let o3=st.md==0?' / '+pn(3)+(document.getElementById('aff3').value?'('+document.getElementById('aff3').value+')':''):'';document.getElementById('topOpp').textContent='vs '+o2+o3;let scArr=(st.setSc||[]).slice();if(st.fin<0)scArr.push(st.g0+'-'+st.g1);document.getElementById('topSc').textContent='SET '+st.s0+'-'+st.s1+' ('+scArr.join(', ')+')';let scoreOnlyHint=document.getElementById('scoreOnlyHint');if(scoreOnlyHint)scoreOnlyHint.textContent=(st.rw||[]).some(g=>g.ls&&g.ls.length)?'ポイント記録あり':'セット結果のみ（ポイント記録なし）';document.getElementById('hnd0').textContent=st.h0||'右';document.getElementById('hnd1').textContent=st.h1||'右';document.getElementById('hnd2').textContent=st.h2||'右';document.getElementById('hnd3').textContent=st.h3||'右';let wm=document.getElementById('winMsg');if(st.fin>=0){wm.style.display='block';wm.textContent='🏆 試合終了：'+(st.fin==0?'味方':'相手')+'の勝利！'}else{wm.style.display='none'}document.getElementById('mD').className=st.md==0?'mb on':'mb';document.getElementById('mS').className=st.md==1?'mb on':'mb';document.getElementById('aD').className=st.na==0?'mb on':'mb';document.getElementById('aN').className=st.na==1?'mb on':'mb';for(let i=0;i<6;i++)document.getElementById('r'+i+'b').className=st.rl==i?'mb on':'mb';document.getElementById('dRow0').style.display=st.md==1?'none':'flex';document.getElementById('dRow1').style.display=st.md==1?'none':'flex';document.getElementById('sTabs').style.display=st.rl>=3?'flex':'none';for(let s=0;s<3;s++)document.getElementById('st'+s).className=st.vwS==s?'stab on':'stab';document.getElementById('tbTag').textContent=st.tb==10?'【10PスーパーTB】':(st.tb==7?'【7Pタイブレーク】':'');document.getElementById('s0').textContent=st.s0;document.getElementById('s1').textContent=st.s1;document.getElementById('g0').textContent=st.g0;document.getElementById('g1').textContent=st.g1;document.getElementById('pt0').textContent=st.tb>0?st.p0:pl(st.p0);document.getElementById('pt1').textContent=st.tb>0?st.p1:pl(st.p1);for(let i=0;i<4;i++){let b=document.getElementById('sb'+i);b.className=st.sv==i?'sb on':'sb';b.textContent=st.sv==i?'🎾':'サ'}document.getElementById('sl').textContent=pn(st.sv);document.getElementById('r0').innerHTML=shoSVG(st.r0);document.getElementById('r1').innerHTML=shoSVG(st.r1);let h='';for(let idx=0;idx<st.rw.length;idx++){let r=st.rw[idx];if((r.s||0)!==st.vwS)continue;let ph='';for(let pi=0;pi<r.ls.length;pi++){let p=r.ls[pi];ph+=`<div class="pc" role="button" tabindex="0" title="タップして重要ポイントにチェック／スコア修正モード中は内容を編集" onclick="handlePointTap(${idx},${pi})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handlePointTap(${idx},${pi})}" style="cursor:pointer;outline:1px dashed rgba(255,255,255,.18);border-radius:3px"><div class="ptp">${p.t||'－'}</div>${p.important?'<div class="point-mark" title="重要ポイント">✓</div>':''}<div class="pmd" style="color:${p.w?'#1d3557':'#e63946'}">${p.w?'●':'〇'}</div><div class="pmm">${p.m||''}</div><div class="pbt">${p.b||''}</div></div>`;if(p.deuce)ph+=`<div class="dslash">/</div>`}let sn=st.md==1?'':`<span style="font-size:8px;color:#555">${pn(r.i).slice(0,2)}</span>`;let esc=(r.gm||'').replace(/"/g,'&quot;');h+=`<div class="gr"><div class="gm"><span>${r.l}</span><button type="button" class="wr ${r.marked?'marked':''}" onclick="toggleGameMark(${idx})" aria-label="${r.u?'W':'R'}ゲームを重要ゲームとしてマーク" aria-pressed="${r.marked?'true':'false'}" title="タップして重要ゲームにマーク">${r.u?'W':'R'}</button>${sn}</div><div class="tr">${ph}</div><div class="g-right"><div class="gdf-box">WF<br>${shoSVG(r.df||0)}</div><input class="gmemo" value="${esc}" placeholder="メモ" oninput="updGm(${idx},this.value)"></div></div>`}let bd=document.getElementById('bd');bd.innerHTML=h;bd.scrollTop=bd.scrollHeight}
+function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));autoSaveRecord();renderPostMatchPanel();let wL=['☀️ 晴れ','⛅ くもり','🌧️ 雨'],wnL=['🍃 弱風','🌬️ 普通','🌪️ 強風'];document.getElementById('wthBtn').textContent=wL[st.wth||0];document.getElementById('wndBtn').textContent=wnL[st.wnd||0];let o2=pn(2)+(document.getElementById('aff2').value?'('+document.getElementById('aff2').value+')':'');let o3=st.md==0?' / '+pn(3)+(document.getElementById('aff3').value?'('+document.getElementById('aff3').value+')':''):'';document.getElementById('topOpp').textContent='vs '+o2+o3;let scArr=(st.setSc||[]).slice();if(st.fin<0)scArr.push(st.g0+'-'+st.g1);document.getElementById('topSc').textContent='SET '+st.s0+'-'+st.s1+' ('+scArr.join(', ')+')';let scoreOnlyHint=document.getElementById('scoreOnlyHint');if(scoreOnlyHint)scoreOnlyHint.textContent=(st.rw||[]).some(g=>g.ls&&g.ls.length)?'ポイント記録あり':'セット結果のみ（ポイント記録なし）';document.getElementById('hnd0').textContent=st.h0||'右';document.getElementById('hnd1').textContent=st.h1||'右';document.getElementById('hnd2').textContent=st.h2||'右';document.getElementById('hnd3').textContent=st.h3||'右';let wm=document.getElementById('winMsg');if(st.fin>=0){wm.style.display='block';wm.textContent='🏆 試合終了：'+(st.fin==0?'味方':'相手')+'の勝利！'}else{wm.style.display='none'}document.getElementById('mD').className=st.md==0?'mb on':'mb';document.getElementById('mS').className=st.md==1?'mb on':'mb';document.getElementById('aD').className=st.na==0?'mb on':'mb';document.getElementById('aN').className=st.na==1?'mb on':'mb';for(let i=0;i<6;i++)document.getElementById('r'+i+'b').className=st.rl==i?'mb on':'mb';document.getElementById('dRow0').style.display=st.md==1?'none':'flex';document.getElementById('dRow1').style.display=st.md==1?'none':'flex';document.getElementById('sTabs').style.display=st.rl>=3?'flex':'none';for(let s=0;s<3;s++)document.getElementById('st'+s).className=st.vwS==s?'stab on':'stab';document.getElementById('tbTag').textContent=st.tb==10?'【10PスーパーTB】':(st.tb==7?'【7Pタイブレーク】':'');document.getElementById('s0').textContent=st.s0;document.getElementById('s1').textContent=st.s1;document.getElementById('g0').textContent=st.g0;document.getElementById('g1').textContent=st.g1;const postGame=postMatchMode?postMatchCurrentGame():null;document.getElementById('pt0').textContent=postMatchMode?pl(postGame?Number(postGame.postP0)||0:0):(st.tb>0?st.p0:pl(st.p0));document.getElementById('pt1').textContent=postMatchMode?pl(postGame?Number(postGame.postP1)||0:0):(st.tb>0?st.p1:pl(st.p1));for(let i=0;i<4;i++){let b=document.getElementById('sb'+i);b.className=st.sv==i?'sb on':'sb';b.textContent=st.sv==i?'🎾':'サ'}document.getElementById('sl').textContent=pn(st.sv);document.getElementById('r0').innerHTML=shoSVG(st.r0);document.getElementById('r1').innerHTML=shoSVG(st.r1);let h='';for(let idx=0;idx<st.rw.length;idx++){let r=st.rw[idx];if((r.s||0)!==st.vwS)continue;let ph='';for(let pi=0;pi<r.ls.length;pi++){let p=r.ls[pi];ph+=`<div class="pc" role="button" tabindex="0" title="タップして重要ポイントにチェック／スコア修正モード中は内容を編集" onclick="handlePointTap(${idx},${pi})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handlePointTap(${idx},${pi})}" style="cursor:pointer;outline:1px dashed rgba(255,255,255,.18);border-radius:3px"><div class="ptp">${p.t||'－'}</div>${p.important?'<div class="point-mark" title="重要ポイント">✓</div>':''}<div class="pmd" style="color:${p.w?'#1d3557':'#e63946'}">${p.w?'●':'〇'}</div><div class="pmm">${p.m||''}</div><div class="pbt">${p.b||''}</div></div>`;if(p.deuce)ph+=`<div class="dslash">/</div>`}let sn=st.md==1?'':`<span style="font-size:8px;color:#555">${pn(r.i).slice(0,2)}</span>`;let esc=(r.gm||'').replace(/"/g,'&quot;');h+=`<div class="gr"><div class="gm"><span>${r.l}</span><button type="button" class="wr ${r.marked?'marked':''}" onclick="toggleGameMark(${idx})" aria-label="${r.u?'W':'R'}ゲームを重要ゲームとしてマーク" aria-pressed="${r.marked?'true':'false'}" title="タップして重要ゲームにマーク">${r.u?'W':'R'}</button>${sn}</div><div class="tr">${ph}</div><div class="g-right"><div class="gdf-box">WF<br>${shoSVG(r.df||0)}</div><input class="gmemo" value="${esc}" placeholder="メモ" oninput="updGm(${idx},this.value)"></div></div>`}let bd=document.getElementById('bd');bd.innerHTML=h;bd.scrollTop=bd.scrollHeight}
 
 function openNewMatch(){
   clearTimeout(autoSaveTimer);
