@@ -261,7 +261,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 <div id="sheetView" class="panel-view">
 <div class="sv-head"><strong>📊 試合戦績シート</strong><div><button type="button" onclick="openBackupScreen()" style="background:#245b45;color:#fff;border:0;border-radius:5px;padding:6px 8px;font-size:10px;font-weight:bold">🛡️ バックアップ</button> <button id="addSheetRow" onclick="addBlankRow()" style="background:#2d6a4f;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">＋ 行を追加</button> <button onclick="exportCSV()" style="background:#1d3557;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">📥 Excel出力</button></div></div>
 <div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0"><button id="filter-all" onclick="setSheetFilter('all')" style="background:#2d6a4f;color:#fff;border:0;border-radius:5px;padding:7px 10px">全試合</button><button id="filter-singles" onclick="setSheetFilter('singles')" style="background:#2d6a4f;color:#fff;border:0;border-radius:5px;padding:7px 10px">シングルスのみ</button><button id="filter-doubles" onclick="setSheetFilter('doubles')" style="background:#457b9d;color:#fff;border:0;border-radius:5px;padding:7px 10px">ダブルスのみ</button><span style="align-self:center;font-size:11px;margin-left:5px">日付順：</span><button id="sort-new" onclick="setSheetSort('new')" style="background:#555;color:#fff;border:0;border-radius:5px;padding:7px 10px">新しい順</button><button id="sort-old" onclick="setSheetSort('old')" style="background:#555;color:#fff;border:0;border-radius:5px;padding:7px 10px">古い順</button></div><div id="winStats"></div>
-<div style="overflow-x:auto"><table class="sv-table"><thead><tr><th style="width:74px">日付</th><th style="width:160px">大会名</th><th style="width:95px">場所</th><th style="width:55px">ラウンド</th><th style="width:100px">リーグ戦</th><th style="width:75px">天気・風</th><th>試合結果</th><th style="width:95px">操作</th></tr></thead><tbody id="svBody"></tbody></table></div>
+<div style="overflow-x:auto"><table class="sv-table"><thead><tr><th style="width:74px">日付</th><th style="width:160px">大会名</th><th style="width:95px">場所</th><th style="width:55px">ラウンド</th><th style="width:100px">リーグ戦</th><th style="width:75px">天気・風</th><th style="width:115px">試合結果</th><th style="width:190px">YouTube（最大5件）</th><th style="width:95px">操作</th></tr></thead><tbody id="svBody"></tbody></table></div>
 </div>
 
 <div id="memoView" class="panel-view">
@@ -602,16 +602,29 @@ function renderSheet(){
     const edit=sheetFilter==='all';
     let detBtn=`<button onclick="loadRec(${i})" style="background:#2d6a4f;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;margin-right:2px;cursor:pointer">スコア</button><button onclick="loadAnalysis(${i})" style="background:#6c63a8;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;margin-right:2px;cursor:pointer">分析</button>`;
     const cell=(key,val)=>edit?`<input class="sv-in" value="${String(val??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" onchange="updRec(${i},'${key}',this.value);renderSheet()">`:`<span>${String(val??'')}</span>`;
-    h+=`<tr><td>${cell('dt',r.dt)}</td><td>${cell('tt',r.tt)}</td><td>${cell('pl',r.pl||'')}</td><td>${cell('round',r.round||'')}</td><td>${cell('league',r.league||'')}</td><td>${['晴れ','くもり','雨'][r.weather??0]}・${['弱風','普通','強風'][r.wind??0]}</td><td>${cell('res',r.res)}</td><td>${detBtn}${edit?`<button onclick="setTab(2)" style="background:#457b9d;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;margin-right:2px;cursor:pointer">メモ</button><button onclick="delRec(${i})" style="background:#999;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;cursor:pointer">削除</button>`:''}</td></tr>`;
+    const ytLinks=Array.isArray(r.youtubeLinks)?r.youtubeLinks:[];
+    const safeUrl=u=>String(u||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    const ytCell=edit?`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;width:184px">${Array.from({length:5},(_,n)=>`<input class="sv-in" style="box-sizing:border-box;width:100%;min-width:0;font-size:9px;padding:3px 2px;grid-column:${n===3?'1':n===4?'2':'auto'}" placeholder="動画${n+1}" title="YouTubeリンク ${n+1}" value="${safeUrl(ytLinks[n])}" onchange="updYoutubeLink(${i},${n},this.value)" />`).join('')}</div>`:`<div style="display:flex;flex-wrap:wrap;gap:3px;max-width:184px">${ytLinks.map((u,n)=>/^https?:\/\//i.test(String(u||''))?`<a href="${safeUrl(u)}" target="_blank" rel="noopener" style="font-size:9px;white-space:nowrap;background:#e8f1f8;border-radius:4px;padding:3px 5px;color:#1769aa">▶${n+1}</a>`:'').join('')}</div>`;
+    const resultText=String(r.res||'未入力');
+    const resultColor=resultText.includes('◯')?'#176b3a':resultText.includes('×')?'#b42318':'#555';
+    const resultCell=`<div style="font-weight:800;font-size:13px;color:${resultColor};line-height:1.25;white-space:normal;overflow-wrap:anywhere">${resultText.replace(/</g,'&lt;')}</div>`;
+    h+=`<tr><td>${cell('dt',r.dt)}</td><td>${cell('tt',r.tt)}</td><td>${cell('pl',r.pl||'')}</td><td>${cell('round',r.round||'')}</td><td>${cell('league',r.league||'')}</td><td>${['晴れ','くもり','雨'][r.weather??0]}・${['弱風','普通','強風'][r.wind??0]}</td><td>${resultCell}</td><td>${ytCell}</td><td>${detBtn}${edit?`<button onclick="setTab(2)" style="background:#457b9d;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;margin-right:2px;cursor:pointer">メモ</button><button onclick="delRec(${i})" style="background:#999;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;cursor:pointer">削除</button>`:''}</td></tr>`;
   }
-  document.getElementById('svBody').innerHTML=h||`<tr><td colspan="8" style="text-align:center;padding:14px">該当する試合はありません</td></tr>`;
+  document.getElementById('svBody').innerHTML=h||`<tr><td colspan="9" style="text-align:center;padding:14px">該当する試合はありません</td></tr>`;
   const add=document.getElementById('addSheetRow');if(add)add.style.display=sheetFilter==='all'?'inline-block':'none';
   ['all','singles','doubles'].forEach(v=>{const b=document.getElementById('filter-'+v);if(b)b.style.opacity=sheetFilter===v?'1':'.55'});
   ['new','old'].forEach(v=>{const b=document.getElementById('sort-'+v);if(b)b.style.opacity=sheetSort===v?'1':'.55'});
 }
 function renderMemo(){let recs=getSheet();let h='';for(let i=0;i<recs.length;i++){let r=recs[i];h+=`<div class="memo-card"><div class="memo-meta"><span>${r.dt} / ${r.tt}（${r.pl}）</span><span>${r.res}</span></div><textarea class="sv-in" rows="3" placeholder="試合内容・振り返り・相手の戦術メモ" onchange="updRec(${i},'memo',this.value)">${r.memo}</textarea></div>`}document.getElementById('memoBody').innerHTML=h}
 function updRec(i,k,v){let recs=getSheet();recs[i][k]=v;localStorage.setItem('ts_records',JSON.stringify(recs))}
-function addBlankRow(){let recs=getSheet();recs.unshift({dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
+function updYoutubeLink(i,n,v){
+  const recs=getSheet();
+  if(!recs[i])return;
+  if(!Array.isArray(recs[i].youtubeLinks))recs[i].youtubeLinks=[];
+  recs[i].youtubeLinks[n]=String(v||'').trim();
+  localStorage.setItem('ts_records',JSON.stringify(recs));
+}
+function addBlankRow(){let recs=getSheet();recs.unshift({dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',youtubeLinks:[],st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
 function delRec(i){if(confirm('この試合を削除しますか？')){let recs=getSheet();recs.splice(i,1);localStorage.setItem('ts_records',JSON.stringify(recs));renderSheet()}}
 function restoreRecordPlayers(r){
   // 試合ごと・選手ごとの所属を保存データから個別に復元する
