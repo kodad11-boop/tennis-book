@@ -119,6 +119,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
     <div style="display:grid;gap:14px;margin-top:28px">
       <button type="button" onclick="openNewMatch()" style="padding:20px;border:0;border-radius:10px;background:#ffd166;color:#163020;font-size:18px;font-weight:bold">＋ 新規入力</button>
       <button type="button" onclick="openPastData()" style="padding:20px;border:2px solid #b7e4c7;border-radius:10px;background:#1b4332;color:#fff;font-size:18px;font-weight:bold">📚 過去データを見る</button>
+      <button type="button" onclick="openBackupScreen()" style="padding:11px;border:1px solid #74c69d;border-radius:8px;background:#245b45;color:#fff;font-size:13px;font-weight:bold">🛡️ データバックアップ</button>
     </div>
     <p style="margin-top:20px">新しい試合を記録するか、これまでの戦績・試合メモを確認できます。</p>
   </div>
@@ -222,7 +223,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 </div>
 <div class="sh">
 <div class="stabs" id="sTabs"><button class="stab on" id="st0" onclick="vwSet(0)">1stセット</button><button class="stab" id="st1" onclick="vwSet(1)">2ndセット</button><button class="stab" id="st2" onclick="vwSet(2)">3rdセット</button></div>
-<div class="sh-top"><span>📓 スコアシート</span><div style="display:flex;align-items:center;gap:5px"><button type="button" id="scoreCorrectionBtn" onclick="toggleScoreCorrectionMode()" style="border:0;border-radius:5px;padding:6px 9px;background:#457b9d;color:#fff;font-size:10px;font-weight:bold">✏️ スコア修正</button><span id="scoreCorrectionHint" style="display:none;font-size:10px;color:#ffe08a">修正したいポイントをタップ</span><span style="font-size:8px">味方Rミス:<span id="r0"></span> / 相手Rミス:<span id="r1"></span></span></div></div>
+<div class="sh-top"><span>📓 スコアシート</span><div style="display:flex;align-items:center;gap:5px"><button type="button" onclick="openBackupScreen()" style="border:0;border-radius:5px;padding:6px 8px;background:#245b45;color:#fff;font-size:10px;font-weight:bold">🛡️ バックアップ</button><button type="button" id="scoreCorrectionBtn" onclick="toggleScoreCorrectionMode()" style="border:0;border-radius:5px;padding:6px 9px;background:#457b9d;color:#fff;font-size:10px;font-weight:bold">✏️ スコア修正</button><span id="scoreCorrectionHint" style="display:none;font-size:10px;color:#ffe08a">修正したいポイントをタップ</span><span style="font-size:8px">味方Rミス:<span id="r0"></span> / 相手Rミス:<span id="r1"></span></span></div></div>
 <div class="bd-scroll" id="bd"></div>
 </div>
 </div>
@@ -253,18 +254,18 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 </div>
 
 <div id="serveView" class="panel-view">
-<div class="sv-head"><strong>📈 サーブ＆決め球・ミス傾向分析</strong><div style="display:flex;gap:4px;flex-wrap:wrap"><div class="md" style="margin:0" id="srvFilter"></div><div class="md" style="margin:0" id="sideFilter"></div></div></div>
+<div class="sv-head"><strong>📈 サーブ＆決め球・ミス傾向分析</strong><div style="display:flex;gap:4px;flex-wrap:wrap"><button type="button" onclick="openBackupScreen()" style="background:#245b45;color:#fff;border:0;border-radius:5px;padding:6px 8px;font-size:10px;font-weight:bold">🛡️ バックアップ</button><div class="md" style="margin:0" id="srvFilter"></div><div class="md" style="margin:0" id="sideFilter"></div></div></div>
 <div id="srvBody"></div>
 </div>
 
 <div id="sheetView" class="panel-view">
-<div class="sv-head"><strong>📊 試合戦績シート</strong><div><button id="addSheetRow" onclick="addBlankRow()" style="background:#2d6a4f;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">＋ 行を追加</button> <button onclick="exportCSV()" style="background:#1d3557;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">📥 Excel出力</button></div></div>
+<div class="sv-head"><strong>📊 試合戦績シート</strong><div><button type="button" onclick="openBackupScreen()" style="background:#245b45;color:#fff;border:0;border-radius:5px;padding:6px 8px;font-size:10px;font-weight:bold">🛡️ バックアップ</button> <button id="addSheetRow" onclick="addBlankRow()" style="background:#2d6a4f;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">＋ 行を追加</button> <button onclick="exportCSV()" style="background:#1d3557;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">📥 Excel出力</button></div></div>
 <div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0"><button id="filter-all" onclick="setSheetFilter('all')" style="background:#2d6a4f;color:#fff;border:0;border-radius:5px;padding:7px 10px">全試合</button><button id="filter-singles" onclick="setSheetFilter('singles')" style="background:#2d6a4f;color:#fff;border:0;border-radius:5px;padding:7px 10px">シングルスのみ</button><button id="filter-doubles" onclick="setSheetFilter('doubles')" style="background:#457b9d;color:#fff;border:0;border-radius:5px;padding:7px 10px">ダブルスのみ</button><span style="align-self:center;font-size:11px;margin-left:5px">日付順：</span><button id="sort-new" onclick="setSheetSort('new')" style="background:#555;color:#fff;border:0;border-radius:5px;padding:7px 10px">新しい順</button><button id="sort-old" onclick="setSheetSort('old')" style="background:#555;color:#fff;border:0;border-radius:5px;padding:7px 10px">古い順</button></div><div id="winStats"></div>
 <div style="overflow-x:auto"><table class="sv-table"><thead><tr><th style="width:74px">日付</th><th style="width:160px">大会名</th><th style="width:95px">場所</th><th style="width:55px">ラウンド</th><th style="width:100px">リーグ戦</th><th style="width:75px">天気・風</th><th>試合結果</th><th style="width:95px">操作</th></tr></thead><tbody id="svBody"></tbody></table></div>
 </div>
 
 <div id="memoView" class="panel-view">
-<div class="sv-head"><strong>📝 試合内容・振り返りメモ帳</strong><button onclick="addBlankRow()" style="background:#2d6a4f;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">＋ 新規メモ追加</button></div>
+<div class="sv-head"><strong>📝 試合内容・振り返りメモ帳</strong><span><button type="button" onclick="openBackupScreen()" style="background:#245b45;color:#fff;border:0;border-radius:5px;padding:6px 8px;font-size:10px;font-weight:bold">🛡️ バックアップ</button> <button onclick="addBlankRow()" style="background:#2d6a4f;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">＋ 新規メモ追加</button></span></div>
 <div id="memoBody"></div>
 </div>
 <script>
@@ -1270,20 +1271,29 @@ if ('serviceWorker' in navigator) {
 
 <!-- TENNIS BOOK: independent local backup + manual export/import -->
 <style>
-#tbBackupPanel{margin:10px 8px;padding:10px;border:1px solid #74c69d;border-radius:9px;background:#f5fff8;color:#173b2b;font-size:12px}
-#tbBackupPanel button{border:0;border-radius:6px;padding:8px 10px;margin:4px 4px 0 0;color:#fff;background:#245b45;font-weight:600;cursor:pointer}
-#tbBackupPanel button.secondary{background:#34516b}
-#tbBackupStatus{display:block;margin-top:6px;color:#315b48}
+#tbBackupScreen{display:none;position:fixed;inset:0;z-index:1200;background:#1b4332;color:#fff;overflow:auto;padding:16px;font-family:sans-serif}
+#tbBackupCard{max-width:560px;margin:5vh auto 0;padding:18px;background:#2d6a4f;border:1px solid #74c69d;border-radius:12px}
+#tbBackupCard h2{font-size:20px;margin:0 0 8px}
+#tbBackupCard p{font-size:12px;color:#d8f3dc;line-height:1.6}
+#tbBackupCard button{display:block;width:100%;border:0;border-radius:7px;padding:13px;margin-top:10px;color:#fff;background:#245b45;font-size:14px;font-weight:700;cursor:pointer}
+#tbBackupCard button.secondary{background:#34516b}
+#tbBackupCard button.back{background:#d8e2dc;color:#163020}
+#tbBackupStatus{display:block;margin-top:12px;padding:9px;border-radius:6px;background:#f5fff8;color:#315b48;font-size:11px;line-height:1.5}
 </style>
-<div id="tbBackupPanel">
-  <strong>🛡️ データバックアップ</strong>
-  <div>端末内に自動バックアップし、必要なときはファイルとして保存できます。</div>
-  <button type="button" id="tbExportBackup">バックアップをダウンロード</button>
-  <button type="button" class="secondary" id="tbImportBackup">バックアップから復元</button>
+<div id="tbBackupScreen" aria-label="データバックアップ画面">
+ <div id="tbBackupCard">
+  <h2>🛡️ データバックアップ</h2>
+  <p>試合データは端末内にも自動保存されています。大切なデータを守るため、ときどきバックアップファイルをダウンロードして別の場所に保管してください。</p>
+  <button type="button" id="tbExportBackup">⬇️ バックアップをダウンロード</button>
+  <button type="button" class="secondary" id="tbImportBackup">↩️ バックアップから復元</button>
   <input type="file" id="tbBackupFile" accept=".json,application/json" hidden>
   <small id="tbBackupStatus" role="status">端末内バックアップを準備しています…</small>
+  <button type="button" class="back" onclick="closeBackupScreen()">元の画面に戻る</button>
+ </div>
 </div>
 <script>
+function openBackupScreen(){document.getElementById('tbBackupScreen').style.display='block';}
+function closeBackupScreen(){document.getElementById('tbBackupScreen').style.display='none';}
 (function(){
  'use strict';
  const KEYS=['ts_auto','ts_records','ts_players','ts_match_type'];
