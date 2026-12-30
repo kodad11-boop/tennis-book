@@ -674,7 +674,11 @@ function saveScoreOnlyEditor(){
     if(Number(m[1])>Number(m[2]))wins0++;else if(Number(m[2])>Number(m[1]))wins1++;
   }
   st.setSc=sets;st.s0=wins0;st.s1=wins1;st.g0=g0;st.g1=g1;
-  st.p0=0;st.p1=0;st.tb=0;st.fin=-1;st.curS=sets.length;st.vwS=Math.min(sets.length,2);
+  // 3セット形式で2セットを先取している場合は試合終了とし、
+  // 表示更新時に次セットの「0-0」が追加されないようにする。
+  st.p0=0;st.p1=0;st.tb=0;
+  st.fin=(st.rl===3||st.rl===4)&&wins0>=2?0:((st.rl===3||st.rl===4)&&wins1>=2?1:-1);
+  st.curS=sets.length;st.vwS=Math.min(sets.length,2);
   st.rw=[];st.sv=0;
   closeScoreOnlyEditor();dw();
 }
