@@ -709,10 +709,13 @@ function loadRec(i){
     // セット結果だけ保存された試合は、終了フラグを解除して後からポイント入力を開始できるようにする。
     // 実際のポイント履歴がある試合は、勝敗・履歴を一切変更しない。
     const hasPointHistory=(st.rw||[]).some(g=>g.ls&&g.ls.length>0);
+    // ポイント履歴がなくても、結果入力で3セット形式の2セット先取が
+    // 保存されている試合は終了済みとして扱い、空の次セットを作らない。
+    const resultOnlyMatchFinished=(st.rl===3||st.rl===4)&&(Number(st.s0)>=2||Number(st.s1)>=2);
     // 試合終了(fin>=0)なのに現在セットのゲーム数が残っている状態は、
     // 過去の ts_auto が混入した不整合データとして扱う。
     const finishedWithLiveGames=st.fin>=0&&(Number(st.g0)>0||Number(st.g1)>0);
-    if(!hasPointHistory||finishedWithLiveGames){
+    if(!resultOnlyMatchFinished&&(!hasPointHistory||finishedWithLiveGames)){
       // セット結果と現在ゲーム数は残し、ポイント入力用の空ゲームを作る。
       // 不整合な終了状態に古いポイント履歴が混ざっている場合は引き継がない。
       const currentGames0=Math.max(0,Number(st.g0)||0);
