@@ -518,6 +518,17 @@ function getSheet(){
   let records;
   try{records=JSON.parse(raw);if(!Array.isArray(records))records=[];}
   catch(e){console.error('戦績データを読み込めません',e);return [];}
+  // 各試合に固定IDを付ける。並べ替え・行追加・削除後も別試合へ上書きしないため。
+  let idsChanged=false;const usedIds=new Set();
+  for(const r of records){
+    if(!r||typeof r!=='object')continue;
+    if(!r.recordId||usedIds.has(String(r.recordId))){
+      r.recordId='match-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+      idsChanged=true;
+    }
+    usedIds.add(String(r.recordId));
+  }
+  if(idsChanged)localStorage.setItem('ts_records',JSON.stringify(records));
   // 以前の版が初期表示用に自動作成していたサンプル3件だけを除外する。
   // 選手が入力した記録や、スコア情報(st)のある記録には触れない。
   const demoResults=[
@@ -530,6 +541,7 @@ function getSheet(){
   return cleaned;
 }
 let currentRecordIndex=null;
+let currentRecordId=null;
 // 再読み込み直後や過去データ閲覧中に、新規戦績を誤って作らないための制御
 let allowCreateRecord=false;
 let suspendAutoSave=false;
@@ -560,8 +572,14 @@ function autoSaveRecord(){
   autoSaveTimer=setTimeout(()=>{
     try{
       const recs=getSheet(),record=buildCurrentRecord();
-      if(currentRecordIndex!==null&&recs[currentRecordIndex])recs[currentRecordIndex]=record;
-      else {recs.unshift(record);currentRecordIndex=0;allowCreateRecord=false;}
+      if(currentRecordId){
+        const targetIndex=recs.findIndex(x=>x&&String(x.recordId)===String(currentRecordId));
+        if(targetIndex>=0){record.recordId=currentRecordId;recs[targetIndex]=record;currentRecordIndex=targetIndex;}
+        else {console.warn('編集中の試合IDが見つからないため、自動保存を中止しました');return;}
+      }else{
+        record.recordId='match-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+        recs.unshift(record);currentRecordIndex=0;currentRecordId=record.recordId;allowCreateRecord=false;
+      }
       localStorage.setItem('ts_records',JSON.stringify(recs));
       const el=document.getElementById('autoSaveHint');if(el)el.textContent='✓ 自動保存済み';
       if(curTab===1)renderSheet();
@@ -649,8 +667,8 @@ function clearYoutubeLink(i,n){
   localStorage.setItem('ts_records',JSON.stringify(recs));
   renderSheet();
 }
-function addBlankRow(){let recs=getSheet();recs.unshift({dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',youtubeLinks:[],st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
-function delRec(i){if(confirm('この試合を削除しますか？')){let recs=getSheet();recs.splice(i,1);localStorage.setItem('ts_records',JSON.stringify(recs));renderSheet()}}
+function addBlankRow(){let recs=getSheet();recs.unshift({recordId:'match-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',youtubeLinks:[],st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
+function delRec(i){if(confirm('この試合を削除しますか？')){let recs=getSheet();const removed=recs[i];recs.splice(i,1);if(removed&&removed.recordId===currentRecordId){currentRecordId=null;currentRecordIndex=null;}localStorage.setItem('ts_records',JSON.stringify(recs));renderSheet()}}
 function restoreRecordPlayers(r){
   // 試合ごと・選手ごとの所属を保存データから個別に復元する
   for(let i=0;i<4;i++){
@@ -711,7 +729,7 @@ function parseResultPlayers(res){
 function loadRec(i){
   postMatchMode=false;postSetIndex=0;postGameNo=1;
   let recs=getSheet(),r=recs[i];if(!r)return;
-  clearTimeout(autoSaveTimer);currentRecordIndex=i;allowCreateRecord=false;suspendAutoSave=true;
+  clearTimeout(autoSaveTimer);currentRecordIndex=i;currentRecordId=r.recordId||null;allowCreateRecord=false;suspendAutoSave=true;
   if(r.st){
     st=JSON.parse(JSON.stringify(r.st));
     // セット結果だけ保存された試合は、終了フラグを解除して後からポイント入力を開始できるようにする。
@@ -792,13 +810,12 @@ function loadAnalysis(i){
   if(!r.st||!r.st.rw||!r.st.rw.some(g=>g.ls&&g.ls.length)){
     alert('この試合はセット・ゲーム結果のみの記録です。ポイントごとの分析データはまだありません。先に「スコア」を開いて確認できます。');return;
   }
-  clearTimeout(autoSaveTimer);currentRecordIndex=i;allowCreateRecord=false;suspendAutoSave=true;st=r.st;
+  clearTimeout(autoSaveTimer);currentRecordIndex=i;currentRecordId=r.recordId||null;allowCreateRecord=false;suspendAutoSave=true;st=JSON.parse(JSON.stringify(r.st));
   document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';
   document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';
   if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;
   document.getElementById('mMemo').value=r.memo||'';restoreRecordPlayers(r);syncScoreToSetup();setTab(3);dw();suspendAutoSave=false;
 }
-function loadAnalysis(i){let recs=getSheet();let r=recs[i];if(!r||!r.st)return;clearTimeout(autoSaveTimer);currentRecordIndex=i;allowCreateRecord=false;suspendAutoSave=true;st=r.st;document.getElementById('mDate').value=r.dt||'';document.getElementById('mTitle').value=r.tt||'';document.getElementById('mPlace').value=r.pl||'';document.getElementById('mRound').value=r.round||'';document.getElementById('mLeague').value=r.league||'';if(r.weather!==undefined)st.wth=r.weather;if(r.wind!==undefined)st.wnd=r.wind;document.getElementById('mMemo').value=r.memo||'';restoreRecordPlayers(r);syncScoreToSetup();setTab(3);dw();suspendAutoSave=false}
 function exportCSV(){let recs=getSheet();let x='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org"><head><meta charset="UTF-8"><style>table{border-collapse:collapse}th,td{border:1px solid #000;padding:6px 10px;vertical-align:middle;white-space:nowrap}th{background:#1d3557;color:#fff;font-weight:bold}.mm{white-space:normal;width:320px}</style></head><body><table><tr><th>日付</th><th>大会名</th><th>場所</th><th>ラウンド</th><th>リーグ戦</th><th>天気</th><th>風</th><th>試合結果</th><th>試合内容</th></tr>';for(let r of recs){x+=`<tr><td>${r.dt}</td><td>${r.tt}</td><td>${r.pl}</td><td>${r.round||''}</td><td>${r.league||''}</td><td>${['晴れ','くもり','雨'][r.weather??0]}</td><td>${['弱風','普通','強風'][r.wind??0]}</td><td>${r.res}</td><td class="mm">${r.memo}</td></tr>`}x+='</table></body></html>';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/vnd.ms-excel'}));a.download='テニス戦績表.xls';a.click()}
 function toggleScoreCorrectionMode(){
   scoreCorrectionMode=!scoreCorrectionMode;
@@ -873,6 +890,7 @@ function dw(){localStorage.setItem('ts_auto',JSON.stringify(st));autoSaveRecord(
 function openNewMatch(){
   clearTimeout(autoSaveTimer);
   currentRecordIndex=null;
+  currentRecordId=null;
   allowCreateRecord=false;
   document.getElementById('homeScreen').style.display='none';
   document.getElementById('setupScreen').style.display='block';
@@ -912,6 +930,7 @@ function toggleSetupPlayers(){
 function beginMatch(skipRequired=false){
   clearTimeout(autoSaveTimer);
   currentRecordIndex=null;
+  currentRecordId=null;
   allowCreateRecord=true;
   const val=id=>document.getElementById(id).value.trim();
   const type=val('setupType');
