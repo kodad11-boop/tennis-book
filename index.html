@@ -70,7 +70,9 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 .winbar{background:#ffd166;color:#081c15;font-weight:bold;font-size:10px;padding:2px;border-radius:3px;text-align:center;margin-bottom:3px;display:none}
 .panel-view{display:none;background:#fdfbf7;color:#1d3557;border-radius:6px;padding:8px;flex:1;overflow-y:auto}
 .sv-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;border-bottom:2px solid #1d3557;padding-bottom:6px}
-.sv-table{width:100%;border-collapse:collapse;font-size:11px}
+.sv-table{width:100%;min-width:1050px;table-layout:fixed;border-collapse:collapse;font-size:11px}
+.sv-table th:nth-child(8),.sv-table td:nth-child(8){width:190px;min-width:190px;box-sizing:border-box}
+.sv-table td:nth-child(8)>div{width:184px!important;min-width:184px!important;max-width:184px!important}
 .sv-table th{background:#1d3557;color:#fff;padding:5px 4px;text-align:left;font-size:10px}
 .sv-table td{border-bottom:1px solid #ccc;padding:5px 4px;vertical-align:middle}
 .sv-in{width:96%;border:1px solid #ced4da;border-radius:3px;padding:4px;font-size:11px;font-family:inherit}
