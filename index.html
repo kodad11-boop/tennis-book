@@ -323,7 +323,7 @@ function setRl(r){
   else if(st.rl!=4&&st.rl!=5&&st.tb==10)st.tb=0;
   dw();
 }
-function sv(i){st.sv=i;let r=st.rw[st.rw.length-1];if(r&&!r.ls.length){r.u=i<2;r.i=i}dw()}
+function sv(i){st.sv=i;let r=st.rw[st.rw.length-1];if(r){r.u=i<2;r.i=i}dw()}
 function tg(g,v,e){
   if(g==='s'&&st.md===0){
     const now=Date.now();
@@ -895,7 +895,7 @@ function recalculateSavedServeOrder(){
   try{
     st={...cfg,s0:0,s1:0,g0:0,g1:0,p0:0,p1:0,sv:startServer,tb:0,d0:0,d1:0,r0:0,r1:0,rw:[],fin:-1,curS:0,vwS:0,setSc:[]};
     hs=[];replaying=true;
-    for(const game of oldRows){for(const point of (game.ls||[])){sc=point.t||'';ss=point.b||'';sm=point.m||'';vFinisher=point.vf??0;rc(Number(point.w)||0);}}
+    for(const game of oldRows){for(const point of (game.ls||[])){if(typeof point.sv==='number')st.sv=point.sv;sc=point.t||'';ss=point.b||'';sm=point.m||'';vFinisher=point.vf??0;rc(Number(point.w)||0);}}
     replaying=false;cl();
     let markIndex=0;st.rw.forEach((g,i)=>{if(gameMeta[i]){g.marked=gameMeta[i].marked;g.gm=gameMeta[i].gm}(g.ls||[]).forEach(p=>{p.important=!!pointMarks[markIndex++]})});
     st.vwS=Math.min(st.vwS,Math.max(0,st.curS));
