@@ -223,7 +223,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 </div>
 <div class="sh">
 <div class="stabs" id="sTabs"><button class="stab on" id="st0" onclick="vwSet(0)">1stセット</button><button class="stab" id="st1" onclick="vwSet(1)">2ndセット</button><button class="stab" id="st2" onclick="vwSet(2)">3rdセット</button></div>
-<div class="sh-top"><span>📓 スコアシート</span><div style="display:flex;align-items:center;gap:5px"><button type="button" onclick="openBackupScreen()" style="border:0;border-radius:5px;padding:6px 8px;background:#245b45;color:#fff;font-size:10px;font-weight:bold">🛡️ バックアップ</button><button type="button" id="scoreCorrectionBtn" onclick="toggleScoreCorrectionMode()" style="border:0;border-radius:5px;padding:6px 9px;background:#457b9d;color:#fff;font-size:10px;font-weight:bold">✏️ スコア修正</button><span id="scoreCorrectionHint" style="display:none;font-size:10px;color:#ffe08a">修正したいポイントをタップ</span><span style="font-size:8px">味方Rミス:<span id="r0"></span> / 相手Rミス:<span id="r1"></span></span></div></div>
+<div class="sh-top"><span>📓 スコアシート</span><div style="display:flex;align-items:center;gap:5px"><button type="button" onclick="openBackupScreen()" style="border:0;border-radius:5px;padding:6px 8px;background:#245b45;color:#fff;font-size:10px;font-weight:bold">🛡️ バックアップ</button><button type="button" id="scoreCorrectionBtn" onclick="toggleScoreCorrectionMode()" style="border:0;border-radius:5px;padding:6px 9px;background:#457b9d;color:#fff;font-size:10px;font-weight:bold">✏️ スコア修正</button><button type="button" onclick="recalculateSavedServeOrder()" style="border:0;border-radius:5px;padding:6px 8px;background:#6b5b95;color:#fff;font-size:10px;font-weight:bold">🔄 サーブ順を再計算</button><span id="scoreCorrectionHint" style="display:none;font-size:10px;color:#ffe08a">修正したいポイントをタップ</span><span style="font-size:8px">味方Rミス:<span id="r0"></span> / 相手Rミス:<span id="r1"></span></span></div></div>
 <div class="bd-scroll" id="bd"></div>
 </div>
 </div>
@@ -878,6 +878,33 @@ function savePointEdit(){
   let markIndex=0;st.rw.forEach((g,i)=>{if(gameMeta[i]){g.marked=gameMeta[i].marked;g.gm=gameMeta[i].gm}(g.ls||[]).forEach(p=>{p.important=!!pointMarks[markIndex++]})});
   st.vwS=Math.min(st.vwS,Math.max(0,st.curS));
   closePointEditor();dw();
+}
+
+function recalculateSavedServeOrder(){
+  if(postMatchMode){alert('この画面では実行できません。通常のスコア画面で開いてください。');return;}
+  const oldRows=JSON.parse(JSON.stringify(st.rw||[]));
+  if(!oldRows.some(g=>g.ls&&g.ls.length)){alert('ポイント記録がないため、サーブ順を再計算できません。');return;}
+  if(oldRows.some(g=>g.w>=0&&(!g.ls||!g.ls.length))){alert('ポイント記録のない終了済みゲームが含まれています。データを守るため再計算を中止しました。');return;}
+  if(!confirm('入力済みポイントをもとに、サーブ順・スコア・分析を再計算します。ポイント内容やメモ、重要ポイントの印は引き継ぎます。実行前に現在のデータをバックアップしてください。よろしいですか？'))return;
+  const backup=JSON.stringify(st);
+  const gameMeta=oldRows.map(g=>({marked:!!g.marked,gm:g.gm||''}));
+  const pointMarks=oldRows.flatMap(g=>(g.ls||[]).map(p=>!!p.important));
+  const first=oldRows.find(g=>g.ls&&g.ls.length);
+  const startServer=first?Number(first.i||0):0;
+  const cfg={md:st.md,na:st.na,rl:st.rl,h0:st.h0,h1:st.h1,h2:st.h2,h3:st.h3,wth:st.wth,wnd:st.wnd};
+  try{
+    st={...cfg,s0:0,s1:0,g0:0,g1:0,p0:0,p1:0,sv:startServer,tb:0,d0:0,d1:0,r0:0,r1:0,rw:[],fin:-1,curS:0,vwS:0,setSc:[]};
+    hs=[];replaying=true;
+    for(const game of oldRows){for(const point of (game.ls||[])){sc=point.t||'';ss=point.b||'';sm=point.m||'';vFinisher=point.vf??0;rc(Number(point.w)||0);}}
+    replaying=false;cl();
+    let markIndex=0;st.rw.forEach((g,i)=>{if(gameMeta[i]){g.marked=gameMeta[i].marked;g.gm=gameMeta[i].gm}(g.ls||[]).forEach(p=>{p.important=!!pointMarks[markIndex++]})});
+    st.vwS=Math.min(st.vwS,Math.max(0,st.curS));
+    dw();
+    alert('サーブ順を再計算しました。スコアと分析を確認してください。');
+  }catch(e){
+    replaying=false;try{st=JSON.parse(backup);dw()}catch(_){};
+    alert('再計算に失敗したため、変更前のデータに戻しました。');console.error(e);
+  }
 }
 
 function toggleGameMark(idx){
