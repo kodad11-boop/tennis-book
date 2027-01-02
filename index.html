@@ -138,6 +138,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
     <div class="setup-grid">
       <div><label for="setupRound">大会ラウンド</label><select id="setupRound"><option value="">選択なし</option><option>1R</option><option>2R</option><option>3R</option><option>4R</option><option>QR</option><option>SF</option><option>F</option></select></div>
       <div><label for="setupLeague">リーグ戦</label><select id="setupLeague"><option value="">選択なし</option><option>リーグ戦1試合目</option><option>リーグ戦2試合目</option><option>リーグ戦3試合目</option><option>リーグ戦4試合目</option><option>リーグ戦5試合目</option></select></div>
+      <div><label for="setupLeagueSlot">リーグ戦の種目番号</label><select id="setupLeagueSlot"><option value="">選択なし</option><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option><option>D1</option><option>D2</option><option>D3</option></select></div>
     </div>
     <label for="setupPlace">会場名</label><input id="setupPlace" placeholder="会場名を入力">
     <div class="setup-grid">
@@ -184,6 +185,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 <input class="tb-in" id="mTitle" style="width:95px" placeholder="大会名">
 <select class="tb-in" id="mRound" aria-label="大会ラウンド" style="max-width:68px"><option value="">ラウンド</option><option>1R</option><option>2R</option><option>3R</option><option>4R</option><option>QR</option><option>SF</option><option>F</option></select>
 <select class="tb-in" id="mLeague" aria-label="リーグ戦試合目" style="max-width:112px"><option value="">リーグ戦</option><option>リーグ戦1試合目</option><option>リーグ戦2試合目</option><option>リーグ戦3試合目</option><option>リーグ戦4試合目</option><option>リーグ戦5試合目</option></select>
+<select class="tb-in" id="mLeagueSlot" aria-label="リーグ戦の種目番号" style="max-width:48px"><option value="">番号</option><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option><option>D1</option><option>D2</option><option>D3</option></select>
 <input class="tb-in" id="mPlace" style="width:75px" placeholder="会場名">
 <button class="wbtn" id="wthBtn" onclick="tgWth()">☀️ 晴れ</button>
 <button class="wbtn" id="wndBtn" onclick="tgWnd()">🍃 弱風</button>
@@ -262,7 +264,7 @@ body{font-family:sans-serif;background:#1b4332;color:#fff;margin:0;padding:4px;u
 
 <div id="sheetView" class="panel-view">
 <div class="sv-head"><strong>📊 試合戦績シート</strong><div><button type="button" onclick="openBackupScreen()" style="background:#245b45;color:#fff;border:0;border-radius:5px;padding:6px 8px;font-size:10px;font-weight:bold">🛡️ バックアップ</button> <button id="addSheetRow" onclick="addBlankRow()" style="background:#2d6a4f;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">＋ 行を追加</button> <button onclick="exportCSV()" style="background:#1d3557;color:#fff;border:none;border-radius:4px;padding:5px 8px;font-size:11px;cursor:pointer">📥 Excel出力</button></div></div>
-<div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0"><button id="filter-all" onclick="setSheetFilter('all')" style="background:#2d6a4f;color:#fff;border:0;border-radius:5px;padding:7px 10px">全試合</button><button id="filter-singles" onclick="setSheetFilter('singles')" style="background:#2d6a4f;color:#fff;border:0;border-radius:5px;padding:7px 10px">シングルスのみ</button><button id="filter-doubles" onclick="setSheetFilter('doubles')" style="background:#457b9d;color:#fff;border:0;border-radius:5px;padding:7px 10px">ダブルスのみ</button><span style="align-self:center;font-size:11px;margin-left:5px">日付順：</span><button id="sort-new" onclick="setSheetSort('new')" style="background:#555;color:#fff;border:0;border-radius:5px;padding:7px 10px">新しい順</button><button id="sort-old" onclick="setSheetSort('old')" style="background:#555;color:#fff;border:0;border-radius:5px;padding:7px 10px">古い順</button></div><div id="winStats"></div>
+<div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0"><label for="sheetYearFilter" style="align-self:center;font-size:11px">西暦：</label><select id="sheetYearFilter" onchange="setSheetYear(this.value)" style="padding:6px 8px;border-radius:5px;border:1px solid #adb5bd"><option value="all">すべての年</option></select><button id="filter-all" onclick="setSheetFilter('all')" style="background:#2d6a4f;color:#fff;border:0;border-radius:5px;padding:7px 10px">全試合</button><button id="filter-singles" onclick="setSheetFilter('singles')" style="background:#2d6a4f;color:#fff;border:0;border-radius:5px;padding:7px 10px">シングルスのみ</button><button id="filter-doubles" onclick="setSheetFilter('doubles')" style="background:#457b9d;color:#fff;border:0;border-radius:5px;padding:7px 10px">ダブルスのみ</button><span style="align-self:center;font-size:11px;margin-left:5px">日付順：</span><button id="sort-new" onclick="setSheetSort('new')" style="background:#555;color:#fff;border:0;border-radius:5px;padding:7px 10px">新しい順</button><button id="sort-old" onclick="setSheetSort('old')" style="background:#555;color:#fff;border:0;border-radius:5px;padding:7px 10px">古い順</button></div><div id="winStats"></div>
 <div style="overflow-x:auto"><table class="sv-table"><thead><tr><th style="width:74px">日付</th><th style="width:160px">大会名</th><th style="width:62px">会場名</th><th style="width:42px">ラウンド</th><th style="width:68px">リーグ戦</th><th style="width:75px">天気・風</th><th style="width:185px">試合結果</th><th style="width:190px">YouTube（最大6件）</th><th style="width:95px">操作</th></tr></thead><tbody id="svBody"></tbody></table></div>
 </div>
 
@@ -282,7 +284,7 @@ function updGm(idx,val){if(st.rw[idx]){st.rw[idx].gm=val;localStorage.setItem('t
 function tgWth(){st.wth=(st.wth+1)%3;syncScoreToSetup();dw()}
 function tgWnd(){st.wnd=(st.wnd+1)%3;syncScoreToSetup();dw()}
 // 大会・試合情報は登録画面とスコア画面で同じ値を共有する
-const matchMetaFields=[['setupDate','mDate'],['setupTitle','mTitle'],['setupRound','mRound'],['setupLeague','mLeague'],['setupPlace','mPlace']];
+const matchMetaFields=[['setupDate','mDate'],['setupTitle','mTitle'],['setupRound','mRound'],['setupLeague','mLeague'],['setupLeagueSlot','mLeagueSlot'],['setupPlace','mPlace']];
 function syncSetupToScore(){
   matchMetaFields.forEach(([a,b])=>{const x=document.getElementById(a),y=document.getElementById(b);if(x&&y)y.value=x.value;});
   const weather=Number(document.getElementById('setupWeather').value||0),wind=Number(document.getElementById('setupWind').value||0);
@@ -560,7 +562,7 @@ function buildCurrentRecord(){
   const res=`${us} ${mark} ${scArr.join('、')} ${mark2} ${op}`;
   const gMemos=st.rw.filter(r=>r.gm).map(r=>`[${r.l}]${r.gm}`).join(' ');
   const memo=[document.getElementById('mMemo').value,gMemos].filter(Boolean).join(' / ');
-  return {dt,tt,pl,round:document.getElementById('mRound').value,league:document.getElementById('mLeague').value,weather:st.wth,wind:st.wnd,res,memo,n0:pn(0),n1:pn(1),n2:pn(2),n3:pn(3),a0:document.getElementById('aff0').value,a1:document.getElementById('aff1').value,a2:aff,a3:document.getElementById('aff3').value,st:JSON.parse(JSON.stringify(st))};
+  return {dt,tt,pl,round:document.getElementById('mRound').value,league:document.getElementById('mLeague').value,leagueSlot:document.getElementById('mLeagueSlot').value,weather:st.wth,wind:st.wnd,res,memo,n0:pn(0),n1:pn(1),n2:pn(2),n3:pn(3),a0:document.getElementById('aff0').value,a1:document.getElementById('aff1').value,a2:aff,a3:document.getElementById('aff3').value,st:JSON.parse(JSON.stringify(st))};
 }
 let autoSaveTimer=null;
 function autoSaveRecord(){
@@ -590,7 +592,11 @@ function autoSaveRecord(){
   },350);
 }
 
-let sheetFilter='all',sheetSort='new';
+let sheetFilter='all',sheetSort='new',sheetYear='all';
+function dateYear(v){const t=String(v??'').trim();let m=t.match(/^(\d{4})\s*[年\/.-]/);if(m)return m[1];m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=y<50?2000:1900;return String(y)}const d=new Date(t);return Number.isNaN(d.getTime())?'':String(d.getFullYear())}
+function setSheetYear(v){sheetYear=v;renderSheet()}
+function roundRank(r){const order={'1R':1,'2R':2,'3R':3,'4R':4,'QR':5,'SF':6,'F':7};return order[String(r.round||'').trim()]||0}
+function leagueRank(r){const m=String(r.league||'').match(/([1-5])試合目/);return m?Number(m[1]):0}
 function dateSortValue(v){
   if(v===null||v===undefined||v==='')return NaN;
   const t=String(v).trim();
@@ -620,14 +626,21 @@ function setSheetFilter(v){sheetFilter=v;renderSheet()}
 function setSheetSort(v){sheetSort=v;renderSheet()}
 function renderSheet(){
   const all=getSheet();
-  const entries=all.map((r,i)=>({r,i})).filter(x=>sheetFilter==='all'||sheetRecordType(x.r)===sheetFilter);
+  const years=[...new Set(all.map(r=>dateYear(r.dt)).filter(Boolean))].sort((a,b)=>Number(b)-Number(a));
+  const yearSelect=document.getElementById('sheetYearFilter');
+  if(yearSelect){const wanted=sheetYear;yearSelect.innerHTML='<option value="all">すべての年</option>'+years.map(y=>`<option value="${y}">${y}年</option>`).join('');yearSelect.value=years.includes(wanted)?wanted:'all';if(yearSelect.value!==wanted)sheetYear='all';}
+  const entries=all.map((r,i)=>({r,i})).filter(x=>(sheetFilter==='all'||sheetRecordType(x.r)===sheetFilter)&&(sheetYear==='all'||dateYear(x.r.dt)===sheetYear));
   entries.sort((a,b)=>{
     const ad=dateSortValue(a.r.dt),bd=dateSortValue(b.r.dt);
     const aMissing=Number.isNaN(ad),bMissing=Number.isNaN(bd);
-    // 日付がない記録は末尾。日付のある全試合を同じ基準で比較。
     if(aMissing!==bMissing)return aMissing?1:-1;
     if(!aMissing&&ad!==bd)return sheetSort==='new'?bd-ad:ad-bd;
-    return a.i-b.i;
+    // 同じ日付はラウンド順（新しい順なら2Rを1Rより上）
+    const ar=roundRank(a.r),br=roundRank(b.r);
+    if(ar!==br)return sheetSort==='new'?br-ar:ar-br;
+    const al=leagueRank(a.r),bl=leagueRank(b.r);
+    if(al!==bl)return sheetSort==='new'?bl-al:al-bl;
+    return sheetSort==='new'?b.i-a.i:a.i-b.i;
   });
   let tot=0,win=0,sTot=0,sWin=0,dTot=0,dWin=0;
   for(const {r} of entries){if(!r.res)continue;let isW=r.res.indexOf('◯')>-1&&r.res.indexOf('◯')<r.res.indexOf('×');let isL=r.res.indexOf('×')>-1&&r.res.indexOf('×')<r.res.indexOf('◯');if(!isW&&!isL)continue;tot++;if(isW)win++;if(sheetRecordType(r)==='doubles'){dTot++;if(isW)dWin++}else{sTot++;if(isW)sWin++}}
@@ -646,7 +659,9 @@ function renderSheet(){
     const resultCell=edit
       ? `<input class="sv-in" style="font-weight:800;font-size:13px;width:100%;min-width:150px;box-sizing:border-box;color:${resultColor}" value="${String(r.res??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" onchange="updRec(${i},'res',this.value);renderSheet()">`
       : `<div style="font-weight:800;font-size:13px;color:${resultColor};line-height:1.25;white-space:normal;overflow-wrap:anywhere">${resultText.replace(/</g,'&lt;')}</div>`;
-    h+=`<tr><td>${cell('dt',r.dt)}</td><td>${cell('tt',r.tt)}</td><td>${cell('pl',r.pl||'')}</td><td>${cell('round',r.round||'')}</td><td>${cell('league',r.league||'')}</td><td>${['晴れ','くもり','雨'][r.weather??0]}・${['弱風','普通','強風'][r.wind??0]}</td><td>${resultCell}</td><td>${ytCell}</td><td>${detBtn}${edit?`<button onclick="setTab(2)" style="background:#457b9d;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;margin-right:2px;cursor:pointer">メモ</button><button onclick="delRec(${i})" style="background:#999;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;cursor:pointer">削除</button>`:''}</td></tr>`;
+    const leagueText=[r.league||'',r.leagueSlot||''].filter(Boolean).join(' ');
+    const leagueCell=edit?`<div style="display:flex;flex-direction:column;gap:2px">${cell('league',r.league||'')}<select class="sv-in" style="font-size:9px" onchange="updRec(${i},'leagueSlot',this.value);renderSheet()"><option value="">番号なし</option>${[...Array(6)].map((_,n)=>`<option ${r.leagueSlot==='S'+(n+1)?'selected':''}>S${n+1}</option>`).join('')}${[...Array(3)].map((_,n)=>`<option ${r.leagueSlot==='D'+(n+1)?'selected':''}>D${n+1}</option>`).join('')}</select></div>`:`<span>${leagueText}</span>`;
+    h+=`<tr><td>${cell('dt',r.dt)}</td><td>${cell('tt',r.tt)}</td><td>${cell('pl',r.pl||'')}</td><td>${cell('round',r.round||'')}</td><td>${leagueCell}</td><td>${['晴れ','くもり','雨'][r.weather??0]}・${['弱風','普通','強風'][r.wind??0]}</td><td>${resultCell}</td><td>${ytCell}</td><td>${detBtn}${edit?`<button onclick="setTab(2)" style="background:#457b9d;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;margin-right:2px;cursor:pointer">メモ</button><button onclick="delRec(${i})" style="background:#999;color:#fff;border:none;border-radius:3px;padding:3px 5px;font-size:10px;cursor:pointer">削除</button>`:''}</td></tr>`;
   }
   document.getElementById('svBody').innerHTML=h||`<tr><td colspan="9" style="text-align:center;padding:14px">該当する試合はありません</td></tr>`;
   const add=document.getElementById('addSheetRow');if(add)add.style.display=sheetFilter==='all'?'inline-block':'none';
@@ -670,7 +685,7 @@ function clearYoutubeLink(i,n){
   localStorage.setItem('ts_records',JSON.stringify(recs));
   renderSheet();
 }
-function addBlankRow(){let recs=getSheet();recs.unshift({recordId:'match-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',youtubeLinks:[],st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
+function addBlankRow(){let recs=getSheet();recs.unshift({recordId:'match-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),dt:new Date().toLocaleDateString(),tt:'',pl:'',res:'',memo:'',leagueSlot:'',youtubeLinks:[],st:null});localStorage.setItem('ts_records',JSON.stringify(recs));if(curTab==1)renderSheet();if(curTab==2)renderMemo()}
 function delRec(i){if(confirm('この試合を削除しますか？')){let recs=getSheet();const removed=recs[i];recs.splice(i,1);if(removed&&removed.recordId===currentRecordId){currentRecordId=null;currentRecordIndex=null;}localStorage.setItem('ts_records',JSON.stringify(recs));renderSheet()}}
 function restoreRecordPlayers(r){
   // 試合ごと・選手ごとの所属を保存データから個別に復元する
@@ -972,6 +987,7 @@ function beginMatch(skipRequired=false){
   document.getElementById('mTitle').value=val('setupTitle');
   document.getElementById('mRound').value=val('setupRound');
   document.getElementById('mLeague').value=val('setupLeague');
+  document.getElementById('mLeagueSlot').value=val('setupLeagueSlot');
   document.getElementById('mPlace').value=val('setupPlace');
   document.getElementById('mMemo').value='';
   // 選手名・所属は選手ごとに独立して設定する
